@@ -4,7 +4,7 @@
   "runId": 46788202711,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/46788202711",
   "startedAt": "2026-12-02T01:33:51.758Z",
-  "updatedAt": "2026-12-02T01:36:17.353Z",
+  "updatedAt": "2026-12-02T01:36:18.378Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -71,7 +71,9 @@
       "workflow": "update_data.yml",
       "label": "อัปเดตข่าวเตือนภัยอากาศ",
       "icon": "⛈️",
-      "status": "queued"
+      "status": "running",
+      "startedAt": "2026-12-02T01:36:18.378Z",
+      "detail": "กำลังเรียก workflow"
     },
     {
       "repo": "hii-flood-alert",
