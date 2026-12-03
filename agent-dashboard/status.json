@@ -4,7 +4,7 @@
   "runId": 47014943085,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47014943085",
   "startedAt": "2026-12-03T01:51:15.712Z",
-  "updatedAt": "2026-12-03T01:54:53.111Z",
+  "updatedAt": "2026-12-03T01:54:54.499Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -83,7 +83,9 @@
       "workflow": "auto_update.yml",
       "label": "อัปเดตพื้นที่เฝ้าระวังน้ำท่วม",
       "icon": "🚨",
-      "status": "queued"
+      "status": "running",
+      "startedAt": "2026-12-03T01:54:54.499Z",
+      "detail": "กำลังเรียก workflow"
     }
   ]
 }
