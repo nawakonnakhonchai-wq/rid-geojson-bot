@@ -1,95 +1,59 @@
 {
   "version": 1,
-  "status": "success",
-  "runId": 47014943085,
-  "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47014943085",
-  "startedAt": "2026-12-03T01:51:15.712Z",
-  "updatedAt": "2026-12-03T01:55:15.853Z",
+  "status": "running",
+  "runId": 47243677576,
+  "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47243677576",
+  "startedAt": "2026-12-04T01:28:01.378Z",
+  "updatedAt": "2026-12-04T01:28:01.421Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
       "workflow": "update_data.yml",
       "label": "อัปเดตข้อมูลเขื่อน",
       "icon": "🏞️",
-      "status": "success",
-      "startedAt": "2026-12-03T01:51:17.346Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47014973137,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/Dam_Daily/actions/runs/47014973137",
-      "completedAt": "2026-12-03T01:51:53Z"
+      "status": "queued"
     },
     {
       "repo": "rid-geojson-bot",
       "workflow": "realtime_tracker.yml",
       "label": "อัปเดตข้อมูลระดับน้ำ",
       "icon": "🌊",
-      "status": "success",
-      "startedAt": "2026-12-03T01:52:09.704Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015087520,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47015087520",
-      "completedAt": "2026-12-03T01:52:39Z"
+      "status": "queued"
     },
     {
       "repo": "tmd-earthquake-geojson",
       "workflow": "earthquake_cron.yml",
       "label": "อัปเดตข้อมูลแผ่นดินไหว",
       "icon": "🌏",
-      "status": "success",
-      "startedAt": "2026-12-03T01:52:45.164Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015166793,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/tmd-earthquake-geojson/actions/runs/47015166793",
-      "completedAt": "2026-12-03T01:53:11Z"
+      "status": "queued"
     },
     {
       "repo": "WeatherForecastDaily",
       "workflow": "openmeteo_update.yml",
       "label": "อัปเดตพยากรณ์ Open-Meteo",
       "icon": "🌤️",
-      "status": "success",
-      "startedAt": "2026-12-03T01:53:21.347Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015246075,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/47015246075",
-      "completedAt": "2026-12-03T01:53:44Z"
+      "status": "queued"
     },
     {
       "repo": "WeatherForecastDaily",
       "workflow": "weather_update.yml",
       "label": "อัปเดตพยากรณ์กรมอุตุฯ",
       "icon": "🌦️",
-      "status": "success",
-      "startedAt": "2026-12-03T01:53:57.520Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015324903,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/47015324903",
-      "completedAt": "2026-12-03T01:54:15Z"
+      "status": "queued"
     },
     {
       "repo": "WeatherWarningNews",
       "workflow": "update_data.yml",
       "label": "อัปเดตข่าวเตือนภัยอากาศ",
       "icon": "⛈️",
-      "status": "success",
-      "startedAt": "2026-12-03T01:54:18.285Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015372345,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherWarningNews/actions/runs/47015372345",
-      "completedAt": "2026-12-03T01:54:43Z"
+      "status": "queued"
     },
     {
       "repo": "hii-flood-alert",
       "workflow": "auto_update.yml",
       "label": "อัปเดตพื้นที่เฝ้าระวังน้ำท่วม",
       "icon": "🚨",
-      "status": "success",
-      "startedAt": "2026-12-03T01:54:54.499Z",
-      "detail": "workflow สำเร็จ",
-      "runId": 47015453192,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/hii-flood-alert/actions/runs/47015453192",
-      "completedAt": "2026-12-03T01:55:11Z"
+      "status": "queued"
     }
-  ],
-  "completedAt": "2026-12-03T01:55:15.853Z"
+  ]
 }
