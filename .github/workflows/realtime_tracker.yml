@@ -43,13 +43,20 @@ jobs:
         continue-on-error: true
         run: python build_dam_data.py
 
+      - name: Update Rain Data (ThaiWater)
+        continue-on-error: true
+        env:
+          # ตั้งใน Settings → Secrets → Actions เพื่อเปิดแจ้งเตือนฝนหนักใกล้นิคมทาง LINE (ไม่ตั้ง = ไม่ส่ง)
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+        run: python build_rain.py
+
       - name: Commit and Push Changes
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
           if [ -f rid_realtime.geojson ]; then
-            git add rid_realtime.geojson history data
+            git add rid_realtime.geojson history data rain_history
             if git diff --staged --quiet; then
               echo "ไม่มีข้อมูลเปลี่ยนแปลง"
               exit 0
