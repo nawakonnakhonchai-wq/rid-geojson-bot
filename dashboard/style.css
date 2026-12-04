@@ -454,3 +454,16 @@ footer a { color: var(--text); }
 @media (max-width: 760px) {
   .nav .side-brand, .nav .nav-h, .nav .lbl-t { display: none !important; }
 }
+
+/* ===== สถานการณ์ฝน (dashboard/rain.js) ===== */
+:root, :root[data-theme="dark"] { --r-light: #7cc4ff; }
+:root[data-theme="light"] { --r-light: #8ec5f2; }
+.rain-ind { width: 22px; height: 22px; border-radius: 7px; }
+.rain-ind svg { width: 13px; height: 13px; }
+.pitem.rain-warn { box-shadow: inset 4px 0 0 var(--c); }
+#rainBasins text { font-size: 12px; }
+#rainBasins g { outline: none; cursor: pointer; }
+#rainBasins g:hover .hit, #rainBasins g:focus .hit { fill: var(--tile); }
+#rHistMetric[hidden] { display: none; }
+.rain-top { margin-top: 2px; }
+.rain-top .ind-row { margin: 0; font-size: 13px; }
