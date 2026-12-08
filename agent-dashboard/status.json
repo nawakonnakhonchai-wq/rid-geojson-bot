@@ -4,18 +4,19 @@
   "runId": 47964052030,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47964052030",
   "startedAt": "2026-12-08T01:37:07.947Z",
-  "updatedAt": "2026-12-08T01:37:12.203Z",
+  "updatedAt": "2026-12-08T01:37:44.141Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
       "workflow": "update_data.yml",
       "label": "อัปเดตข้อมูลเขื่อน",
       "icon": "🏞️",
-      "status": "running",
+      "status": "success",
       "startedAt": "2026-12-08T01:37:09.422Z",
-      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "detail": "workflow สำเร็จ",
       "runId": 47964073518,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/Dam_Daily/actions/runs/47964073518"
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/Dam_Daily/actions/runs/47964073518",
+      "completedAt": "2026-12-08T01:37:39Z"
     },
     {
       "repo": "rid-geojson-bot",
