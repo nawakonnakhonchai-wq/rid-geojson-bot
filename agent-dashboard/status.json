@@ -4,7 +4,7 @@
   "runId": 47964052030,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/47964052030",
   "startedAt": "2026-12-08T01:37:07.947Z",
-  "updatedAt": "2026-12-08T01:37:44.141Z",
+  "updatedAt": "2026-12-08T01:37:45.813Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -23,7 +23,9 @@
       "workflow": "realtime_tracker.yml",
       "label": "อัปเดตข้อมูลระดับน้ำ",
       "icon": "🌊",
-      "status": "queued"
+      "status": "running",
+      "startedAt": "2026-12-08T01:37:45.813Z",
+      "detail": "กำลังเรียก workflow"
     },
     {
       "repo": "tmd-earthquake-geojson",
