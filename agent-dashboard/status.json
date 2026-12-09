@@ -4,7 +4,7 @@
   "runId": 48239406734,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/48239406734",
   "startedAt": "2026-12-09T05:53:09.800Z",
-  "updatedAt": "2026-12-09T05:53:11.717Z",
+  "updatedAt": "2026-12-09T05:53:14.812Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -13,7 +13,9 @@
       "icon": "🏞️",
       "status": "running",
       "startedAt": "2026-12-09T05:53:11.717Z",
-      "detail": "กำลังเรียก workflow"
+      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "runId": 48239426442,
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/Dam_Daily/actions/runs/48239426442"
     },
     {
       "repo": "rid-geojson-bot",
