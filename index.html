@@ -13,6 +13,19 @@
   try { const t = localStorage.getItem("rid-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <link rel="stylesheet" href="dashboard/style.css?v=5">
+<style>
+  .refresh-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color .18s, border-color .18s, background .18s; }
+  .refresh-btn:hover { border-color: #16a34a; color: var(--text); }
+  .refresh-btn.on { background: rgba(22, 163, 74, .14); border-color: rgba(74, 222, 128, .42); color: #4ade80; }
+  :root[data-theme="light"] .refresh-btn.on { background: #effef4; border-color: #9be8b8; color: #15803d; }
+  .refresh-btn .chk { width: 18px; height: 18px; border-radius: 5px; border: 1.8px solid currentColor; display: grid; place-items: center; flex: none; transition: background .18s, border-color .18s; }
+  .refresh-btn.on .chk { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .refresh-btn .chk svg { width: 13px; height: 13px; opacity: 0; transition: opacity .15s; }
+  .refresh-btn.on .chk svg { opacity: 1; }
+  .refresh-btn.spinning .chk svg { animation: ridSpin .8s linear infinite; }
+  .refresh-btn .cd { margin-left: 2px; }
+  @keyframes ridSpin { to { transform: rotate(360deg); } }
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -80,6 +93,11 @@
       <div class="seg est-km" role="group" aria-label="รัศมีรอบนิคม" id="estKm" hidden>
         <button data-est-km="5">5 กม.</button><button data-est-km="10">10 กม.</button><button data-est-km="20">20 กม.</button><button data-est-km="30">30 กม.</button>
       </div>
+      <button type="button" class="refresh-btn on" id="btn-refresh" role="switch" aria-checked="true" title="เปิด/ปิด การรีเฟรชอัตโนมัติทุก 1 ชม." aria-label="รีเฟรชอัตโนมัติทุก 1 ชั่วโมง">
+        <span class="chk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+        <span id="refresh-txt">อัตโนมัติ</span>
+        <span class="cd" id="refresh-lbl">60:00</span>
+      </button>
       <div class="seg theme-seg" role="group" aria-label="ธีม">
         <button data-theme-btn="light" title="โหมดสว่าง" aria-label="โหมดสว่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
         <button data-theme-btn="dark" title="โหมดมืด" aria-label="โหมดมืด"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
@@ -330,9 +348,77 @@
 
 <div id="tip" role="tooltip" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="dashboard/app.js?v=2"></script>
-<script src="dashboard/rain.js?v=1"></script>
+<script src="dashboard/app.js?v=3"></script>
+<script src="dashboard/rain.js?v=2"></script>
 <script src="dashboard/slide-hl.js"></script>
+<script>
+(function(){
+  const AUTO_REFRESH_MS = 60 * 60 * 1000;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let autoRefresh = store.get("rid-autorefresh") !== "off";
+  let lastRefreshAt = Date.now(), isRefreshing = false;
+  const btn = document.getElementById("btn-refresh");
+  const txt = document.getElementById("refresh-txt");
+  const lbl = document.getElementById("refresh-lbl");
+  const fmtTH = ts => new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date(ts));
+  const fmtCd = ms => {
+    const sec = Math.max(0, Math.ceil(ms / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  };
+  function syncUi() {
+    if (!btn) return;
+    btn.classList.toggle("on", autoRefresh);
+    btn.setAttribute("aria-checked", String(autoRefresh));
+    btn.title = autoRefresh
+      ? `คลิกเพื่อปิดการรีเฟรชอัตโนมัติ (ครั้งถัดไป ${fmtTH(lastRefreshAt + AUTO_REFRESH_MS)} น.)`
+      : "คลิกเพื่อเปิดการรีเฟรชอัตโนมัติทุก 1 ชม.";
+    if (txt) txt.textContent = isRefreshing ? "กำลังรีเฟรช…" : "อัตโนมัติ";
+    if (lbl) lbl.hidden = !autoRefresh || isRefreshing;
+  }
+  async function refreshAll() {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    if (btn) btn.classList.add("spinning");
+    syncUi();
+    try {
+      await Promise.allSettled([
+        window.ridRefreshMain ? window.ridRefreshMain() : Promise.resolve(),
+        window.ridRefreshRain ? window.ridRefreshRain() : Promise.resolve()
+      ]);
+    } finally {
+      lastRefreshAt = Date.now();
+      isRefreshing = false;
+      if (btn) btn.classList.remove("spinning");
+      syncUi();
+      tick();
+    }
+  }
+  function tick() {
+    if (!autoRefresh || isRefreshing) return;
+    const rem = (lastRefreshAt + AUTO_REFRESH_MS) - Date.now();
+    if (rem <= 0) { refreshAll(); return; }
+    if (lbl) lbl.textContent = fmtCd(rem);
+  }
+  syncUi();
+  tick();
+  if (btn) {
+    btn.addEventListener("click", () => {
+      autoRefresh = !autoRefresh;
+      store.set("rid-autorefresh", autoRefresh ? "on" : "off");
+      if (autoRefresh) lastRefreshAt = Date.now();
+      syncUi();
+      tick();
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") tick();
+  });
+  setInterval(tick, 1000);
+})();
+</script>
 <script>
 (function(){
   var prog = document.createElement('div'); prog.id = 'scroll-prog'; prog.setAttribute('aria-hidden', 'true');
