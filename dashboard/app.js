@@ -503,8 +503,10 @@
   /* =================== สถานีวัดน้ำ =================== */
   const S = { all: [], list: [], hist: null, sel: null, map: null, layer: null, markers: new Map(), tSort: "pct", tAsc: false, shown: 50 };
 
-  async function loadStations(bust) {
-    const gj = await fetch("rid_realtime.geojson" + bust).then(r => r.json());
+  async function loadStations(bust, isRefresh = false) {
+    const fOpt = isRefresh ? { cache: "no-store" } : undefined;
+    const prevCode = isRefresh && S.sel ? S.sel.code : null;
+    const gj = await fetch("rid_realtime.geojson" + bust, fOpt).then(r => r.json());
     S.all = gj.features.map(f => {
       const p = f.properties;
       return {
@@ -519,24 +521,28 @@
     });
     const latest = S.all.reduce((m, s) => (s.time && s.time > m ? s.time : m), new Date(0));
     $("updated").textContent = "ข้อมูล ณ " + latest.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }) + " น.";
-    const provs = [...new Set(S.all.map(s => s.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
-    for (const p of provs) $("fProv").append(el("option", { value: p }, p));
-    for (const s of [...ST, NA]) $("fStatus").append(el("option", { value: s.key }, s.label));
-    const saved = store.get("rid-prov"); if (saved && provs.includes(saved)) $("fProv").value = saved;
-    // ลุ่มน้ำ (มีเมื่อบอทอัปเดตข้อมูลรอบใหม่แล้ว; ถ้ายังไม่มีให้ซ่อนช่องเลือก)
-    const basins = [...new Set(S.all.map(s => s.basin).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
-    for (const b of basins) $("fBasin").append(el("option", { value: b }, `ลุ่มน้ำ${b} (${nf(S.all.filter(s => s.basin === b).length)})`));
-    $("fBasin").closest(".search").hidden = !basins.length;
-    const savedB = store.get("rid-basin"); if (savedB && basins.includes(savedB)) $("fBasin").value = savedB;
-    S.map = makeMap("map");
-    if (S.map) S.layer = L.layerGroup().addTo(S.map);
-    legend($("mapLegend"), [...ST, NA]);
-    legend($("trendLegend"), ST);
-    applyStations();
+    if (!isRefresh) {
+      const provs = [...new Set(S.all.map(s => s.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+      for (const p of provs) $("fProv").append(el("option", { value: p }, p));
+      for (const s of [...ST, NA]) $("fStatus").append(el("option", { value: s.key }, s.label));
+      const saved = store.get("rid-prov"); if (saved && provs.includes(saved)) $("fProv").value = saved;
+      // ลุ่มน้ำ (มีเมื่อบอทอัปเดตข้อมูลรอบใหม่แล้ว; ถ้ายังไม่มีให้ซ่อนช่องเลือก)
+      const basins = [...new Set(S.all.map(s => s.basin).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+      for (const b of basins) $("fBasin").append(el("option", { value: b }, `ลุ่มน้ำ${b} (${nf(S.all.filter(s => s.basin === b).length)})`));
+      $("fBasin").closest(".search").hidden = !basins.length;
+      const savedB = store.get("rid-basin"); if (savedB && basins.includes(savedB)) $("fBasin").value = savedB;
+      S.map = makeMap("map");
+      if (S.map) S.layer = L.layerGroup().addTo(S.map);
+      legend($("mapLegend"), [...ST, NA]);
+      legend($("trendLegend"), ST);
+    } else if (prevCode) {
+      S.sel = S.all.find(s => s.code === prevCode) || null;
+    }
+    applyStations({ noFit: isRefresh });
     maps.forEach(indLayer);   // วาดนิคมใหม่พร้อมจุดเตือนเมื่อมีข้อมูลสถานีแล้ว
-    fetch("data/history.json" + bust).then(r => r.json()).then(h => {
+    fetch("data/history.json" + bust, fOpt).then(r => r.json()).then(h => {
       S.hist = h; renderTrend(); renderHist();
-    }).catch(() => { $("trendChart").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลย้อนหลังไม่สำเร็จ")); });
+    }).catch(() => { if (!isRefresh) $("trendChart").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลย้อนหลังไม่สำเร็จ")); });
   }
 
   /* ---------- ตัวกรองรายนิคม: สถานีในรัศมี EST.km กม. รอบนิคมที่เลือก ---------- */
@@ -585,7 +591,7 @@
     // เลือกนิคม: แสดงสถานีที่ใกล้นิคมที่สุด / อื่นๆ: สถานีที่ % ตลิ่งสูงสุดเมื่อสถานีเดิมไม่อยู่ในตัวกรอง
     if (ep && (opt.nearEst || !S.sel || !base.includes(S.sel))) S.sel = nearOf(base, ep, 1).map(x => x.r)[0] || null;
     else if (!S.sel || !base.includes(S.sel)) S.sel = sortRows(base.filter(s => s.pct != null), "pct", false)[0] || null;
-    renderNow(); renderKpis(); renderList(); renderMap(true); renderTable(); renderHist();
+    renderNow(); renderKpis(); renderList(); renderMap(!opt.noFit); renderTable(); renderHist();
     if (S.hist) renderTrend();
   }
 
@@ -942,8 +948,10 @@
   /* =================== เขื่อน / อ่างเก็บน้ำ =================== */
   const D = { all: [], list: [], hist: null, sel: null, map: null, layer: null, markers: new Map(), size: "", tSort: "pct", tAsc: false, shown: 30, latest: "" };
 
-  async function loadDams(bust) {
-    const j = await fetch("data/dams.json" + bust).then(r => r.json());
+  async function loadDams(bust, isRefresh = false) {
+    const fOpt = isRefresh ? { cache: "no-store" } : undefined;
+    const prevId = isRefresh && D.sel ? D.sel.id : null;
+    const j = await fetch("data/dams.json" + bust, fOpt).then(r => r.json());
     D.all = Object.entries(j.dams).map(([id, d]) => ({
       id, name: d.name || "", region: d.region || "", large: !!d.large,
       cap: d.cap ?? null, vol: d.vol ?? null, pct: d.pct ?? null, dead: d.dead ?? null, active: d.active ?? null,
@@ -957,16 +965,20 @@
     }
     D.latest = D.all.reduce((m, d) => d.date > m ? d.date : m, "");
     $("damUpdated").textContent = D.latest ? "ข้อมูลล่าสุดวันที่ " + thDate(D.latest) : "";
-    const regions = [...new Set(D.all.map(d => d.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
-    for (const r of regions) $("dRegion").append(el("option", { value: r }, r));
-    D.map = makeMap("damMap");
-    if (D.map) D.layer = L.layerGroup().addTo(D.map);
-    legend($("damLegend"), [...DST, NA]);
-    applyDams();
-    fetch("data/dam_history.json" + bust).then(r => r.json()).then(h => { D.hist = h; renderDamHist(); }).catch(() => {});
+    if (!isRefresh) {
+      const regions = [...new Set(D.all.map(d => d.region).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+      for (const r of regions) $("dRegion").append(el("option", { value: r }, r));
+      D.map = makeMap("damMap");
+      if (D.map) D.layer = L.layerGroup().addTo(D.map);
+      legend($("damLegend"), [...DST, NA]);
+    } else if (prevId) {
+      D.sel = D.all.find(d => d.id === prevId) || null;
+    }
+    applyDams({ noFit: isRefresh });
+    fetch("data/dam_history.json" + bust, fOpt).then(r => r.json()).then(h => { D.hist = h; renderDamHist(); }).catch(() => {});
   }
 
-  function applyDams() {
+  function applyDams(opt = {}) {
     const r = $("dRegion").value, q = $("dSearch").value.trim().toLowerCase();
     D.base = D.all.filter(d => (!r || d.region === r) && (!D.size || (D.size === "large") === d.large));
     D.list = D.base.filter(d => !D.st || dStatus(d.pct).key === D.st);
@@ -977,7 +989,7 @@
       D.sel = sortRows(D.list.filter(d => d.pct != null), "cap", false)[0] || null;
     }
     $("damScope").textContent = `${nf(D.base.length)} แห่ง`;
-    renderDamNow(); renderDamKpis(); renderDamBars(); renderDamMap(true); renderDamTable(); renderDamHist();
+    renderDamNow(); renderDamKpis(); renderDamBars(); renderDamMap(!opt.noFit); renderDamTable(); renderDamHist();
   }
 
   function selectDam(d, opts = {}) {
@@ -1490,10 +1502,11 @@
   addEventListener("scroll", syncNav, { passive: true });
   syncNav();
 
-  (function greet() {
+  function greet() {
     const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Bangkok" }).format(new Date()));
     $("greet").textContent = h >= 5 && h < 12 ? "สวัสดีตอนเช้า ☀️" : h >= 12 && h < 17 ? "สวัสดีตอนบ่าย 🌤️" : h >= 17 && h < 20 ? "สวัสดีตอนเย็น 🌇" : "สวัสดีตอนค่ำ 🌙";
-  })();
+  }
+  greet();
 
   const bust = "?t=" + Math.floor(Date.now() / 300000); // cache 5 นาที
   loadRivers(bust);
@@ -1501,4 +1514,10 @@
   FLD.bust = bust; syncFloodUi();
   loadStations(bust).catch(err => { console.error(err); $("nowcard").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลสถานีไม่สำเร็จ")); });
   loadDams(bust).catch(err => { console.error(err); $("damNow").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลเขื่อนไม่สำเร็จ")); });
+
+  window.ridRefreshMain = async function () {
+    const b = "?t=" + Date.now();
+    greet();
+    await Promise.allSettled([loadStations(b, true), loadDams(b, true)]);
+  };
 })();
