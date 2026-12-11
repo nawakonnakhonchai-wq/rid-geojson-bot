@@ -366,34 +366,42 @@
 
   /* ---------- โหลด ---------- */
   const seg = (attr, val) => document.querySelectorAll(`[${attr}]`).forEach(b => b.classList.toggle("on", b.getAttribute(attr) === String(val)));
-  async function load() {
-    const bust = "?t=" + Math.floor(Date.now() / 300000);
-    const get = u => fetch(u + bust).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
+  async function load(isRefresh = false) {
+    const bust = isRefresh ? "?t=" + Date.now() : "?t=" + Math.floor(Date.now() / 300000);
+    const fOpt = isRefresh ? { cache: "no-store" } : undefined;
+    const get = u => fetch(u + bust, fOpt).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
     let gj;
     try { gj = await get("data/rain_latest.geojson"); }
     catch (e) {
-      $("rainKpis").replaceChildren(el("div", { class: "msg" }, "ยังไม่มีข้อมูลฝน (รอบอัปเดตถัดไปของบอท)"));
-      $("rainUpdated").textContent = "ยังไม่มีข้อมูล"; ["rainEst", "rainBasins", "rainHist"].forEach(id => $(id).replaceChildren());
+      if (!isRefresh) {
+        $("rainKpis").replaceChildren(el("div", { class: "msg" }, "ยังไม่มีข้อมูลฝน (รอบอัปเดตถัดไปของบอท)"));
+        $("rainUpdated").textContent = "ยังไม่มีข้อมูล"; ["rainEst", "rainBasins", "rainHist"].forEach(id => $(id).replaceChildren());
+      }
       return;
     }
     R.meta = gj; R.names = gj.basins || {};
     R.pts = gj.features.map(f => ({ ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
     $("rainUpdated").textContent = `ข้อมูล ณ ${thTime(gj.observed)} · ThaiWater`;
     const [bas, est, hist] = await Promise.all([
-      get("data/rain_basin.json").catch(() => null), get("data/ieat_estates.geojson").catch(() => null), get("data/rain_history.json").catch(() => null)]);
+      get("data/rain_basin.json").catch(() => null),
+      isRefresh && R.est ? Promise.resolve(null) : get("data/ieat_estates.geojson").catch(() => null),
+      get("data/rain_history.json").catch(() => null)]);
     R.basins = bas ? bas.basins : [];
     for (const b of R.basins) R.names[b.code] = R.names[b.code] || b.name;
     const codes = R.basins.filter(b => b.code !== 99).sort((a, b) => a.name.localeCompare(b.name, "th"));
-    $("rBasin").append(...codes.map(b => el("option", { value: String(b.code) }, `ลุ่มน้ำ${b.name} (${nf(b.wet)}/${nf(b.n)})`)));
+    const selB = $("rBasin");
+    while (selB.options.length > 1) selB.remove(1);
+    selB.append(...codes.map(b => el("option", { value: String(b.code) }, `ลุ่มน้ำ${b.name} (${nf(b.wet)}/${nf(b.n)})`)));
     if (!codes.some(b => String(b.code) === R.basin)) R.basin = "";
-    $("rBasin").value = R.basin;
-    R.est = est ? est.features.map(f => ({ name: f.properties.name, ops: f.properties.operations, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })) : [];
+    selB.value = R.basin;
+    if (est) R.est = est.features.map(f => ({ name: f.properties.name, ops: f.properties.operations, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+    else if (!R.est) R.est = [];
     R.hist = hist;
-    if (hist) fillHistScope();
+    if (hist && !isRefresh) fillHistScope();
     seg("data-r-km", R.km); seg("data-rh-metric", R.hMetric); seg("data-rh-range", R.hRange);
-    makeMap();
+    if (!R.map) makeMap();
     calcEst();
-    renderKpis(); renderLegend(); renderMap(R.basin !== ""); renderEstLayer(); renderEst(); renderBasins(); renderHist();
+    renderKpis(); renderLegend(); renderMap(!isRefresh && R.basin !== ""); renderEstLayer(); renderEst(); renderBasins(); renderHist();
   }
 
   $("rBasin").addEventListener("change", () => { setBasin($("rBasin").value); $("rBasin").blur(); });
@@ -413,5 +421,6 @@
   let rz, lastW = innerWidth;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth === lastW || !R.meta) return; lastW = innerWidth; renderBasins(); renderHist(); }, 200); });
 
+  window.ridRefreshRain = () => load(true);
   load().catch(err => { console.error(err); $("rainKpis").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลฝนไม่สำเร็จ")); });
 })();
