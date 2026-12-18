@@ -916,18 +916,6 @@ svg { display: block; }
 .sh-title small { font-size: 12px; color: var(--muted); }
 
 .sh-controls { display: flex; align-items: center; gap: 8px; }
-.fit-toggle {
-  display: none;
-  padding: 5px 10px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 500;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-2);
-  cursor: pointer;
-}
-.fit-toggle.active { background: var(--lime-soft); border-color: var(--c-success-border); color: var(--lime-text); }
 .sh-live {
   display: inline-flex;
   align-items: center;
@@ -946,275 +934,256 @@ svg { display: block; }
 .sh-live[data-s="success"] { background: var(--c-success-bg); color: var(--lime-text); }
 .sh-live[data-s="failure"] { background: var(--c-failure-bg); color: var(--c-failure); }
 
-/* Scene Container + Pan Controls */
-.office-stage-wrap {
+/* Interactive Node / Data Hub Topology */
+.hub-canvas {
   position: relative;
   margin: 0 14px;
-  border-radius: 15px;
+  padding: 20px 18px;
+  border-radius: 16px;
+  background-color: var(--surface-2);
+  background-image:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c-success) 10%, transparent) 0, transparent 52%),
+    radial-gradient(circle, color-mix(in srgb, var(--text) 11%, transparent) 1px, transparent 1.25px);
+  background-size: 100% 100%, 18px 18px;
+  border: 1px solid var(--border);
   overflow: hidden;
-  background: #040b16;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.scene-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  scroll-behavior: smooth;
-}
-.scene-scroll::-webkit-scrollbar { display: none; }
-.stage {
-  position: relative;
-  aspect-ratio: 2720 / 1536;
-  width: 100%;
-  min-width: 680px;
-  container-type: inline-size;
   isolation: isolate;
-  overflow: hidden;
 }
-.office-stage-wrap.fit-mode .stage { min-width: 0; }
-.office-stage-wrap.fit-mode .tag {
-  font-size: clamp(7px, 2.2cqw, 9.5px);
-  padding: 0.28em 0.5em;
-  border-radius: 0.6em;
-  top: max(18%, calc(var(--ly) * 1%));
-}
-.office-stage-wrap.fit-mode .tag .row { display: none; }
-.office-stage-wrap.fit-mode .tag b {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  font-size: 1em;
-}
-.office-stage-wrap.fit-mode .tag b::before {
-  content: "";
-  width: 0.55em;
-  height: 0.55em;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 0.4em var(--c);
-  flex: none;
-}
-.office-stage-wrap.fit-mode .tag::after { height: 0.55em; }
-.stage picture, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage img { object-fit: cover; filter: saturate(0.95) contrast(1.04) brightness(1.04); }
-
-/* Mobile pan buttons */
-.pan-btn {
-  display: none;
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(8, 14, 22, 0.78);
-  color: #fff;
-  cursor: pointer;
-  place-items: center;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: opacity 0.2s, background 0.2s;
-}
-.pan-btn:hover { background: rgba(8, 14, 22, 0.95); }
-.pan-btn.prev { left: 8px; }
-.pan-btn.next { right: 8px; }
-.pan-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Light & Effect Layers */
-.h {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 50%;
-  left: calc(var(--x) * 1% - 15%);
-  top: calc(var(--y) * 1% - 19%);
-  width: 30%;
-  height: 38%;
-  transition: opacity 0.6s;
-}
-.h-dim { background: radial-gradient(closest-side, rgba(3, 8, 18, 0.62) 35%, transparent 100%); opacity: 0; }
-.h-tint {
-  background: var(--c, transparent);
-  mix-blend-mode: color;
-  opacity: 0;
-  -webkit-mask: radial-gradient(closest-side, #000 50%, transparent 100%);
-  mask: radial-gradient(closest-side, #000 50%, transparent 100%);
-}
-.h-glow { background: radial-gradient(closest-side, var(--c, transparent) 0, transparent 78%); mix-blend-mode: screen; opacity: 0; }
-[data-state="queued"] { --c: var(--amber); }
-[data-state="running"] { --c: var(--cyan); }
-[data-state="success"] { --c: var(--green); }
-[data-state="failure"] { --c: var(--red); }
-[data-state="skipped"], [data-state="notstarted"], [data-state="unknown"] { --c: var(--slate); }
-
-.h-dim[data-state="queued"] { opacity: 0.7; }
-.h-tint[data-state="queued"] { opacity: 0.75; }
-.h-glow[data-state="queued"] { opacity: 0.08; }
-.h-tint[data-state="success"] { opacity: 0.7; }
-.h-glow[data-state="success"] { opacity: 0.2; }
-.h-tint[data-state="failure"] { opacity: 0.85; }
-.h-glow[data-state="failure"] { opacity: 0.28; }
-.h-dim[data-state="skipped"], .h-dim[data-state="notstarted"], .h-dim[data-state="unknown"] { opacity: 0.85; }
-.h-tint[data-state="skipped"], .h-tint[data-state="notstarted"], .h-tint[data-state="unknown"] { opacity: 0.85; }
-.h-glow[data-state="running"] { opacity: 0.6; animation: breathe 1.6s ease-in-out infinite; }
-.core { --x: 50; --y: 43.6; width: 26%; height: 40%; left: 37%; top: 23.6%; }
-.core.h-glow { --c: var(--cyan); }
-.run-active .core.h-glow { opacity: 0.35; animation: breathe 2.4s ease-in-out infinite; }
-.run-failed .core.h-tint { --c: var(--red); opacity: 0.55; }
-
-.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
-.links line { stroke: var(--cyan); stroke-width: 0.22; stroke-linecap: round; stroke-dasharray: 1.6 2.6; opacity: 0; filter: drop-shadow(0 0 0.6px var(--cyan)); }
-.links line.on { opacity: 0.95; animation: flow 1.1s linear infinite; }
-.vignette {
+.hub-wires {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 60%, rgba(6, 10, 14, 0.45) 100%),
-              linear-gradient(180deg, rgba(6, 10, 14, 0.28) 0, transparent 16%);
+  z-index: 1;
 }
+.hub-wires path {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke 0.25s, stroke-width 0.2s, opacity 0.2s;
+}
+.hub-wires path[data-s="success"] { stroke: color-mix(in srgb, var(--c-success) 55%, var(--border-strong)); }
+.hub-wires path[data-s="running"] {
+  stroke: var(--c-running);
+  stroke-width: 2.6;
+  stroke-dasharray: 6 6;
+  animation: wireflow 0.85s linear infinite;
+}
+.hub-wires path[data-s="failure"] { stroke: var(--c-failure); stroke-width: 2.2; stroke-dasharray: 5 4; }
+.hub-wires path[data-s="queued"],
+.hub-wires path[data-s="skipped"],
+.hub-wires path[data-s="notstarted"] { stroke-dasharray: 3 5; opacity: 0.7; }
+.hub-wires path.active-wire { stroke-width: 3; stroke: var(--c-success); opacity: 1; }
+.hub-wires path.active-wire[data-s="running"] { stroke: var(--c-running); }
+.hub-wires path.active-wire[data-s="failure"] { stroke: var(--c-failure); }
+.hub-wires circle.wire-dot { fill: var(--border-strong); transition: fill 0.2s; }
+.hub-wires circle.wire-dot[data-s="success"] { fill: var(--c-success); }
+.hub-wires circle.wire-dot[data-s="running"] { fill: var(--c-running); }
+.hub-wires circle.wire-dot[data-s="failure"] { fill: var(--c-failure); }
+@keyframes wireflow { to { stroke-dashoffset: -24; } }
 
-/* Station Tags (interactive, supports multi-task sub-links!) */
-.tag {
-  position: absolute;
-  left: calc(var(--lx) * 1%);
-  top: calc(var(--ly) * 1%);
-  transform: translate(-50%, -100%);
-  display: block;
-  padding: 0.5em 0.78em 0.56em;
-  border-radius: 0.85em;
-  white-space: nowrap;
-  font-size: clamp(10px, 1.05cqw, 13.5px);
-  line-height: 1.3;
-  color: #f4f7fb;
-  background: rgba(12, 18, 22, 0.84);
-  border: 1px solid color-mix(in srgb, var(--c) 62%, transparent);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), 0 0 0 3px color-mix(in srgb, var(--c) 15%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: transform 0.2s, background 0.2s, box-shadow 0.25s;
-}
-.tag::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 2px;
-  height: 0.95em;
-  background: linear-gradient(var(--c), transparent);
-}
-.tag:hover, .tag.active-pin {
-  background: rgba(12, 18, 22, 0.96);
-  transform: translate(-50%, -100%) scale(1.06);
-  z-index: 8;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent);
-}
-.tag b { display: block; font-weight: 600; font-size: 1.04em; color: #fff; }
-.tag .row {
-  display: flex;
+.hub-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152px minmax(0, 1fr);
   align-items: center;
-  gap: 0.45em;
-  color: #d3dce6;
-  font-size: 0.88em;
-  margin-top: 0.16em;
-  border-radius: 4px;
-  padding: 1px 2px;
+  gap: 14px 28px;
 }
-.tag .row:hover { background: rgba(255, 255, 255, 0.12); }
-.tag .row i { width: 0.58em; height: 0.58em; border-radius: 50%; background: var(--rc); box-shadow: 0 0 0.5em var(--rc); flex: none; }
-.tag .row em { font-style: normal; color: var(--rc); font-weight: 600; }
-.tag[data-state="notstarted"], .tag[data-state="skipped"], .tag[data-state="unknown"] { border-style: dashed; }
-.tag[data-state="running"] { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 0 3px color-mix(in srgb, var(--c) 32%, transparent), 0 0 24px color-mix(in srgb, var(--c) 45%, transparent); }
-.row[data-s="queued"] { --rc: var(--amber); }
-.row[data-s="running"] { --rc: var(--cyan); }
-.row[data-s="success"] { --rc: var(--green); }
-.row[data-s="failure"] { --rc: var(--red); }
-.row[data-s="skipped"], .row[data-s="notstarted"], .row[data-s="unknown"] { --rc: var(--slate); }
-.row[data-s="running"] i { background: none; box-shadow: none; width: 0.8em; height: 0.8em; border: 0.16em solid rgba(79, 216, 255, 0.25); border-top-color: var(--cyan); animation: spin 0.8s linear infinite; }
-
-/* Activity FX on running station */
-.fx { display: none; position: absolute; pointer-events: none; }
-.fx[data-state="running"] { display: block; }
-.ripple {
-  left: calc(var(--x) * 1% - 13%);
-  top: calc(var(--y) * 1% - 9%);
-  width: 26%;
-  height: 26%;
-  border-radius: 50%;
-  border: 2px solid var(--cyan);
-  box-shadow: 0 0 14px var(--cyan), inset 0 0 14px rgba(79, 216, 255, 0.45);
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: ripple 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
-}
-.ripple.r2 { animation-delay: 0.8s; }
-.ripple.r3 { animation-delay: 1.6s; }
-.pkt {
-  width: 1.1cqw;
-  height: 1.1cqw;
-  min-width: 7px;
-  min-height: 7px;
-  margin: -0.55cqw 0 0 -0.55cqw;
-  border-radius: 50%;
-  background: #eaffff;
-  box-shadow: 0 0 0.6cqw 0.25cqw var(--cyan), 0 0 1.8cqw 0.6cqw rgba(79, 216, 255, 0.55);
-  left: calc(var(--x) * 1%);
-  top: calc(var(--y) * 1%);
-  animation: travel 1.8s linear infinite;
-}
-.pkt.p2 { animation-delay: 0.6s; }
-.pkt.p3 { animation-delay: 1.2s; }
-.typing {
-  left: calc(var(--ax) * 1%);
-  top: calc(var(--ay) * 1%);
-  transform: translate(-50%, -100%);
-  gap: 0.35cqw;
-  padding: 0.45cqw 0.6cqw;
-  border-radius: 1cqw;
-  background: rgba(6, 16, 30, 0.88);
-  border: 1px solid rgba(79, 216, 255, 0.7);
-}
-.typing[data-state="running"] { display: flex; }
-.typing i { width: 0.55cqw; height: 0.55cqw; min-width: 4px; min-height: 4px; border-radius: 50%; background: var(--cyan); animation: bounce 1s ease-in-out infinite; }
-.typing i:nth-child(2) { animation-delay: 0.15s; }
-.typing i:nth-child(3) { animation-delay: 0.3s; }
-.orbit { display: none; position: absolute; pointer-events: none; left: 50%; top: 43.6%; width: 19%; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(0.42); }
-.run-active .orbit { display: block; }
-.orbit::before, .orbit::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 0.35cqw solid transparent; border-top-color: #bff6ff; border-right-color: var(--cyan); filter: drop-shadow(0 0 0.5cqw var(--cyan)); animation: spin 2.6s linear infinite; }
-.orbit::after { inset: 14%; border-top-color: transparent; border-right-color: transparent; border-bottom-color: #bff6ff; border-left-color: var(--cyan); animation-duration: 1.9s; animation-direction: reverse; }
-
-/* Station Quick-Jump Bar (All 6 stations accessible everywhere!) */
-.station-bar {
+.hub-col {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.hub-center {
+  display: grid;
+  place-items: center;
+}
+.hub-core {
+  position: relative;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-md), 0 0 0 6px color-mix(in srgb, var(--surface) 65%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 12px 14px 4px;
+  text-align: center;
+  gap: 3px;
+  padding: 10px;
+  transition: border-color 0.3s, box-shadow 0.3s;
 }
-.st-pill {
-  display: inline-flex;
-  align-items: center;
+.hub-core[data-s="success"] {
+  border-color: var(--c-success);
+  box-shadow: var(--shadow-md), 0 0 0 6px var(--c-success-bg);
+}
+.hub-core[data-s="running"] {
+  border-color: var(--c-running);
+  box-shadow: var(--shadow-md), 0 0 0 6px var(--c-running-bg);
+}
+.hub-core[data-s="failure"] {
+  border-color: var(--c-failure);
+  box-shadow: var(--shadow-md), 0 0 0 6px var(--c-failure-bg);
+}
+.hub-orbit {
+  display: none;
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 2px dashed var(--c-running);
+  opacity: 0.65;
+  animation: spin 10s linear infinite;
+  pointer-events: none;
+}
+.hub-core[data-s="running"] .hub-orbit { display: block; }
+.hub-core-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-dark);
+  color: var(--lime);
+  margin-bottom: 2px;
+}
+[data-theme="dark"] .hub-core-ic { color: #11150e; }
+.hub-core-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hub-core-txt { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hub-core b { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.hub-core small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
+
+/* Individual Station Node Cards */
+.hub-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  padding: 5px 11px;
-  border-radius: 99px;
-  font-size: 12.5px;
-  font-weight: 500;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 0.18s, transform 0.16s, box-shadow 0.2s, background-color 0.18s;
+}
+.hub-node:hover, .hub-node.active-pin {
+  transform: translateY(-2px);
+  border-color: var(--c-success);
+  box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--c-success) 20%, transparent);
+}
+.hub-node[data-s="running"] {
+  border-color: var(--c-running-border);
+  background: linear-gradient(135deg, var(--c-running-bg), var(--surface) 65%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-running) 18%, transparent);
+}
+.hub-node[data-s="failure"] {
+  border-color: var(--c-failure-border);
+  background: linear-gradient(135deg, var(--c-failure-bg), var(--surface) 65%);
+}
+.hub-node[data-s="failure"]:hover, .hub-node[data-s="failure"].active-pin {
+  border-color: var(--c-failure);
+  box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--c-failure) 22%, transparent);
+}
+.hub-node[data-s="skipped"], .hub-node[data-s="notstarted"] { opacity: 0.78; border-style: dashed; }
+
+.hn-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.hn-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
   background: var(--surface-2);
   border: 1px solid var(--border);
+  flex: none;
+}
+.hub-node[data-s="running"] .hn-ic { background: var(--c-running-bg); border-color: var(--c-running-border); animation: bob 0.9s ease-in-out infinite alternate; }
+.hn-info { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.hn-info b { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hn-info span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.hn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--c-skipped);
+}
+.hub-node[data-s="success"] .hn-dot { background: var(--c-success); box-shadow: 0 0 0 3px var(--c-success-bg); }
+.hub-node[data-s="running"] .hn-dot { background: var(--c-running); box-shadow: 0 0 0 3px var(--c-running-bg); animation: pulse-soft 1.1s infinite; }
+.hub-node[data-s="failure"] .hn-dot { background: var(--c-failure); box-shadow: 0 0 0 3px var(--c-failure-bg); }
+.hub-node[data-s="queued"] .hn-dot { background: var(--c-queued); }
+
+.hn-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+.hn-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  font-size: 12px;
   color: var(--text-2);
-  cursor: pointer;
-  transition: all 0.16s;
+  transition: background 0.14s;
 }
-.st-pill:hover, .st-pill.active {
-  border-color: var(--border-strong);
-  background: var(--surface-3);
-  color: var(--text);
+.hn-sub:hover { background: var(--surface-2); color: var(--text); }
+.hn-sub-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.hn-sub-l i { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--c-skipped); }
+.hn-sub[data-s="success"] .hn-sub-l i { background: var(--c-success); }
+.hn-sub[data-s="running"] .hn-sub-l i { background: var(--c-running); animation: pulse-soft 1.1s infinite; }
+.hn-sub[data-s="failure"] .hn-sub-l i { background: var(--c-failure); }
+.hn-sub[data-s="queued"] .hn-sub-l i { background: var(--c-queued); }
+.hn-sub-r { font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+.hn-sub[data-s="success"] .hn-sub-r { color: var(--lime-text); }
+.hn-sub[data-s="running"] .hn-sub-r { color: var(--c-running); }
+.hn-sub[data-s="failure"] .hn-sub-r { color: var(--c-failure); }
+
+@media (max-width: 680px) {
+  .hub-canvas { margin: 0 10px; padding: 14px 12px; }
+  .hub-wires { display: none; }
+  .hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hub-center { grid-column: 1 / -1; order: -1; }
+  .hub-core {
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    gap: 12px;
+    padding: 11px 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hub-core .hub-orbit { display: none !important; }
+  .hub-core-ic { margin-bottom: 0; }
+  .hub-core-txt { align-items: flex-start; }
+  .hub-col { display: contents; }
+  .hub-node { padding: 10px; }
+  .hn-top { gap: 7px; }
+  .hn-ic { width: 28px; height: 28px; font-size: 15px; border-radius: 8px; }
+  .hn-info b { font-size: 13px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+  .hn-info span, .hn-dot { display: none; }
 }
-.st-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-skipped); flex: none; }
-.st-pill[data-s="success"] i { background: var(--c-success); }
-.st-pill[data-s="running"] i { background: var(--c-running); animation: pulse-soft 1.1s infinite; }
-.st-pill[data-s="failure"] i { background: var(--c-failure); }
-.st-pill[data-s="queued"] i { background: var(--c-queued); }
 
 .scene-legend {
   display: flex;
@@ -1833,31 +1802,29 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
           <span><b>ศูนย์ปฏิบัติการข้อมูล</b><small>6 ทีม · 7 workflow · กดป้ายสถานีเพื่อไฮไลต์การ์ดงาน</small></span>
         </div>
         <div class="sh-controls">
-          <button class="fit-toggle" id="fit-toggle" type="button" aria-pressed="false">ย่อดูทั้งภาพ</button>
           <span class="sh-live" id="scene-live" data-s="unknown"><i></i><span id="scene-live-t">กำลังโหลด</span></span>
         </div>
       </div>
 
-      <div class="office-stage-wrap" id="stage-wrap">
-        <button class="pan-btn prev" id="pan-prev" type="button" aria-label="เลื่อนภาพไปทางซ้าย"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-        <button class="pan-btn next" id="pan-next" type="button" aria-label="เลื่อนภาพไปทางขวา"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-        <div class="scene-scroll" id="scroll">
-          <div class="stage" id="stage">
-            <picture>
-              <source type="image/webp" srcset="assets/office-1100.webp 1100w, assets/office-1920.webp 1920w" sizes="(max-width:720px) 720px, min(100vw, 1080px)">
-              <img src="assets/office-1600.jpg" width="1600" height="904" alt="ภาพจำลองศูนย์ปฏิบัติการข้อมูล 6 สถานี ได้แก่ เขื่อน ระดับน้ำ แผ่นดินไหว พยากรณ์อากาศ ข่าวเตือนภัย และเฝ้าระวังน้ำท่วม" decoding="async" fetchpriority="high">
-            </picture>
-            <div id="lights"></div>
-            <div class="h h-tint core"></div><div class="h h-glow core"></div>
-            <div class="orbit"></div>
-            <svg class="links" id="links" viewBox="0 0 100 56.47" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <div class="vignette"></div>
-            <nav id="tags" aria-label="สถานะรายสถานี"></nav>
+      <div class="hub-canvas" id="hub-canvas">
+        <svg class="hub-wires" id="hub-wires" aria-hidden="true"></svg>
+        <div class="hub-grid" id="hub-grid">
+          <div class="hub-col hub-col-left" id="hub-left"></div>
+          <div class="hub-center">
+            <div class="hub-core" id="hub-core" data-s="unknown">
+              <span class="hub-orbit" aria-hidden="true"></span>
+              <span class="hub-core-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18"/></svg>
+              </span>
+              <div class="hub-core-txt">
+                <b>Data Hub</b>
+                <small id="hub-core-sub">กำลังโหลด…</small>
+              </div>
+            </div>
           </div>
+          <div class="hub-col hub-col-right" id="hub-right"></div>
         </div>
       </div>
-
-      <div class="station-bar" id="station-bar" aria-label="เลือกดูรายสถานี"></div>
 
       <div class="scene-legend" aria-label="คำอธิบายสี">
         <span data-s="queued"><i></i>รอคิว</span>
@@ -2091,48 +2058,52 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
   });
 
   /* ========================================================================
-     Build Operations Center Scene Overlays
+     Interactive Node / Data Hub Topology & Dynamic SVG Wires
      ======================================================================== */
-  $("lights").innerHTML = stations.map((s) => {
-    const at = ` data-st="${s.key}" data-state="unknown" style="--x:${s.x};--y:${s.y};--ax:${s.ax};--ay:${s.ay}"`;
-    return ["dim", "tint", "glow"].map((k) => `<div class="h h-${k}"${at}></div>`).join("")
-      + ["r1", "r2", "r3"].map((k) => `<div class="fx ripple ${k}"${at}></div>`).join("")
-      + ["p1", "p2", "p3"].map((k) => `<div class="fx pkt ${k}"${at}></div>`).join("")
-      + `<div class="fx typing"${at}><i></i><i></i><i></i></div>`;
-  }).join("");
+  function drawHubWires() {
+    const canvas = $("hub-canvas"), svg = $("hub-wires"), core = $("hub-core");
+    if (!canvas || !svg || !core) return;
+    if (window.innerWidth <= 680) {
+      svg.innerHTML = "";
+      return;
+    }
+    const cr = canvas.getBoundingClientRect();
+    const cor = core.getBoundingClientRect();
+    if (!cr.width || !cr.height) return;
 
-  $("links").innerHTML = stations.map((s) =>
-    `<line data-st="${s.key}" x1="${CORE.x}" y1="${(CORE.y * 0.5647).toFixed(2)}" x2="${s.x}" y2="${(s.y * 0.5647).toFixed(2)}"/>`
-  ).join("");
+    svg.setAttribute("viewBox", `0 0 ${cr.width} ${cr.height}`);
+    const cxL = cor.left - cr.left;
+    const cxR = cor.right - cr.left;
+    const cy = cor.top + cor.height / 2 - cr.top;
 
-  $("tags").innerHTML = stations.map((s) =>
-    `<div class="tag" id="tag-${s.key}" data-st-tag="${s.key}" data-state="unknown" style="--lx:${s.lx};--ly:${s.ly}"></div>`
-  ).join("");
-
-  // Mobile Pan & Fit-to-view controls
-  const sc = $("scroll"), st = $("stage"), stageWrap = $("stage-wrap");
-  $("pan-prev").addEventListener("click", () => { sc.scrollBy({ left: -240, behavior: "smooth" }); });
-  $("pan-next").addEventListener("click", () => { sc.scrollBy({ left: 240, behavior: "smooth" }); });
-  $("fit-toggle").addEventListener("click", () => {
-    const on = stageWrap.classList.toggle("fit-mode");
-    $("fit-toggle").classList.toggle("active", on);
-    $("fit-toggle").setAttribute("aria-pressed", String(on));
-    $("fit-toggle").textContent = on ? "ขยายดูรายละเอียด" : "ย่อดูทั้งภาพ";
-  });
-
-  let lastFocus = null;
-  function focusScene(key, forcePan) {
-    if (!forcePan && key === lastFocus) return;
-    lastFocus = key;
-    if (stageWrap.classList.contains("fit-mode")) return;
-    if (st.scrollWidth <= sc.clientWidth) return;
-    const s = stations.find((v) => v.key === key);
-    const x = s ? s.x : CORE.x;
-    sc.scrollTo({ left: Math.max(0, (st.scrollWidth * x) / 100 - sc.clientWidth / 2), behavior: "smooth" });
+    const paths = [];
+    const dots = [];
+    document.querySelectorAll(".hub-node[data-st]").forEach((node) => {
+      const key = node.dataset.st;
+      const stState = node.dataset.s || "unknown";
+      const side = node.dataset.side;
+      const nr = node.getBoundingClientRect();
+      const ny = nr.top + nr.height / 2 - cr.top;
+      const x1 = side === "left" ? nr.right - cr.left : nr.left - cr.left;
+      const x2 = side === "left" ? cxL : cxR;
+      const dx = (x2 - x1) * 0.55;
+      const d = `M ${x1.toFixed(1)} ${ny.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${ny.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${cy.toFixed(1)}, ${x2.toFixed(1)} ${cy.toFixed(1)}`;
+      paths.push(`<path data-wire="${key}" data-s="${stState}" d="${d}"/>`);
+      dots.push(`<circle class="wire-dot" data-wire-dot="${key}" data-s="${stState}" cx="${x1.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.5"/>`);
+      dots.push(`<circle class="wire-dot" data-wire-dot="${key}" data-s="${stState}" cx="${x2.toFixed(1)}" cy="${cy.toFixed(1)}" r="3"/>`);
+    });
+    svg.innerHTML = paths.join("") + dots.join("");
   }
 
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => requestAnimationFrame(drawHubWires)).observe($("hub-canvas"));
+  }
+  window.addEventListener("resize", () => requestAnimationFrame(drawHubWires));
+
   function highlightTask(taskIndex, scrollToCard) {
-    document.querySelectorAll(".qcard.highlight, .tl-row.highlight, .tag.active-pin, .st-pill.active").forEach((el) => el.classList.remove("highlight", "active-pin", "active"));
+    document.querySelectorAll(".qcard.highlight, .tl-row.highlight, .hub-node.active-pin, .hub-wires path.active-wire").forEach((el) =>
+      el.classList.remove("highlight", "active-pin", "active-wire")
+    );
     const card = $("task-" + (taskIndex + 1));
     const tlRow = document.querySelector(`.tl-row[data-idx="${taskIndex}"]`);
     const station = stations.find((s) => s.tasks.includes(taskIndex));
@@ -2142,11 +2113,10 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
     }
     if (tlRow) tlRow.classList.add("highlight");
     if (station) {
-      const tag = $("tag-" + station.key);
-      const pill = document.querySelector(`.st-pill[data-st-pill="${station.key}"]`);
-      if (tag) tag.classList.add("active-pin");
-      if (pill) pill.classList.add("active");
-      focusScene(station.key, true);
+      const node = document.querySelector(`.hub-node[data-st="${station.key}"]`);
+      const wire = document.querySelector(`.hub-wires path[data-wire="${station.key}"]`);
+      if (node) node.classList.add("active-pin");
+      if (wire) wire.classList.add("active-wire");
     }
   }
 
@@ -2280,12 +2250,16 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
         const idx = Number(card.dataset.idx);
         const stObj = stations.find((s) => s.tasks.includes(idx));
         if (stObj) {
-          const tag = $("tag-" + stObj.key);
-          if (tag) tag.classList.add("active-pin");
+          const node = document.querySelector(`.hub-node[data-st="${stObj.key}"]`);
+          const wire = document.querySelector(`.hub-wires path[data-wire="${stObj.key}"]`);
+          if (node) node.classList.add("active-pin");
+          if (wire) wire.classList.add("active-wire");
         }
       });
       card.addEventListener("mouseleave", () => {
-        document.querySelectorAll(".tag.active-pin").forEach((el) => el.classList.remove("active-pin"));
+        document.querySelectorAll(".hub-node.active-pin, .hub-wires path.active-wire").forEach((el) =>
+          el.classList.remove("active-pin", "active-wire")
+        );
       });
     });
   }
@@ -2319,54 +2293,74 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
     }
     if (d.runId) lastNotifiedRun = d.runId;
 
-    // --- Operations Center Scene & Station Quick-Jump Bar ---
-    let focus = null;
-    const stationBarHtml = [];
-    stations.forEach((s) => {
+    // --- Interactive Node / Data Hub Topology ---
+    function buildNodeHtml(s, side) {
       const ss = s.tasks.map((i) => states[i]);
       const g = group(ss);
-      document.querySelectorAll(`[data-st="${s.key}"]`).forEach((n) => {
-        if (n.tagName.toLowerCase() === "line") n.setAttribute("class", g === "running" ? "on" : "");
-        else n.dataset.state = g;
-      });
+      const primaryTask = tasks[s.tasks[0]];
+      const subRows = s.tasks.map((taskIdx, n) => {
+        const t = tasks[taskIdx], stState = ss[n];
+        const took = t.startedAt && t.completedAt ? clock(Date.parse(t.completedAt) - Date.parse(t.startedAt)) : "";
+        const rightTxt = stState === "running" ? "กำลังทำ…" : (took || labels[stState]);
+        const nameTxt = s.sub ? s.sub[n] : labels[stState];
+        return `<a class="hn-sub" href="#task-${taskIdx + 1}" data-jump="${taskIdx}" data-s="${stState}">
+          <span class="hn-sub-l"><i></i><span>${esc(nameTxt)}</span></span>
+          <span class="hn-sub-r">${esc(rightTxt)}</span>
+        </a>`;
+      }).join("");
 
-      const tag = $("tag-" + s.key);
-      tag.dataset.state = g;
-      tag.innerHTML = `<b>${esc(s.name)}</b>` + s.tasks.map((taskIdx, n) =>
-        `<a class="row" href="#task-${taskIdx + 1}" data-jump="${taskIdx}" data-s="${ss[n]}"><i></i>${s.sub ? esc(s.sub[n]) + " · " : ""}<em>${labels[ss[n]]}</em></a>`
-      ).join("");
-      tag.setAttribute("aria-label", s.name + ": " + ss.map((v, n) => (s.sub ? s.sub[n] + " " : "") + labels[v]).join(", "));
+      return `<div class="hub-node" data-st="${s.key}" data-side="${side}" data-s="${g}" data-jump="${s.tasks[0]}" role="button" tabindex="0" aria-label="${esc(s.name)}: ${esc(labels[g])}">
+        <div class="hn-top">
+          <span class="hn-ic" aria-hidden="true">${esc(primaryTask.icon)}</span>
+          <span class="hn-info">
+            <b>${esc(s.name)}</b>
+            <span>${esc(primaryTask.repo)}</span>
+          </span>
+          <i class="hn-dot" aria-hidden="true"></i>
+        </div>
+        <div class="hn-rows">${subRows}</div>
+      </div>`;
+    }
 
-      stationBarHtml.push(`<button type="button" class="st-pill" data-st-pill="${s.key}" data-jump="${s.tasks[0]}" data-s="${g}"><i></i>${esc(s.name)}</button>`);
+    $("hub-left").innerHTML = stations.slice(0, 3).map((s) => buildNodeHtml(s, "left")).join("");
+    $("hub-right").innerHTML = stations.slice(3, 6).map((s) => buildNodeHtml(s, "right")).join("");
 
-      if (!focus && g === "running") focus = s.key;
-    });
+    const hubState = unknown || stale ? "unknown" : running || between ? "running" : failedN || missedN ? "failure" : d.status === "success" ? "success" : "queued";
+    $("hub-core").dataset.s = hubState;
+    $("hub-core-sub").textContent = unknown ? "อ่านสถานะไม่ได้"
+      : running ? "กำลังซิงก์ข้อมูล…"
+      : failedN ? `ไม่สำเร็จ ${failedN} งาน`
+      : `${passed}/7 งานสำเร็จ`;
 
-    $("station-bar").innerHTML = stationBarHtml.join("");
-    $("station-bar").querySelectorAll(".st-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        const idx = Number(pill.dataset.jump);
-        activeFilter = "all";
-        renderCards(tasks, states);
-        highlightTask(idx, window.innerWidth <= 1020);
-      });
-    });
-
-    $("tags").querySelectorAll("[data-jump]").forEach((a) => {
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        const idx = Number(a.dataset.jump);
+    $("hub-canvas").querySelectorAll(".hub-node").forEach((node) => {
+      node.addEventListener("click", (e) => {
+        const sub = e.target.closest("[data-jump]");
+        if (sub && sub !== node) e.preventDefault();
+        const idx = Number((sub || node).dataset.jump);
         activeFilter = "all";
         renderCards(tasks, states);
         highlightTask(idx, true);
       });
+      node.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          const idx = Number(node.dataset.jump);
+          activeFilter = "all";
+          renderCards(tasks, states);
+          highlightTask(idx, true);
+        }
+      });
+      node.addEventListener("mouseenter", () => {
+        const wire = document.querySelector(`.hub-wires path[data-wire="${node.dataset.st}"]`);
+        if (wire) wire.classList.add("active-wire");
+      });
+      node.addEventListener("mouseleave", () => {
+        const wire = document.querySelector(`.hub-wires path[data-wire="${node.dataset.st}"]`);
+        if (wire) wire.classList.remove("active-wire");
+      });
     });
 
-    if (!focus) {
-      const f = stations.find((s) => s.tasks.some((i) => states[i] === "failure"));
-      focus = f ? f.key : "core";
-    }
-    focusScene(focus, false);
+    requestAnimationFrame(drawHubWires);
 
     // --- Workflow Cards ---
     renderCards(tasks, states);
