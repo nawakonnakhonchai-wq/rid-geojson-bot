@@ -250,6 +250,17 @@ svg { display: block; }
   top: 10px;
   z-index: 30;
 }
+.top::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: -16px;
+  height: 26px;
+  background: var(--bg);
+  z-index: -1;
+  pointer-events: none;
+}
 .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .brand-mark {
   width: 42px;
@@ -889,6 +900,8 @@ svg { display: block; }
   box-shadow: var(--shadow-md);
   overflow: hidden;
   scroll-margin-top: 84px;
+  position: sticky;
+  top: 82px;
 }
 .scene-head {
   display: flex;
@@ -1274,6 +1287,9 @@ svg { display: block; }
 .tl-row a { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; color: var(--text-2); }
 .tl-row a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-row a:hover span { color: var(--text); text-decoration: underline; }
+.tl-mob-dur { display: none; margin-left: auto; font-style: normal; font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-row[data-s="failure"] .tl-mob-dur { color: var(--c-failure); }
+.tl-row[data-s="running"] .tl-mob-dur { color: var(--c-running); }
 .tl-track { position: relative; height: 24px; border-radius: 7px; }
 .tl-bar { position: absolute; top: 5px; bottom: 5px; border-radius: 6px; min-width: 8px; background: var(--c-skipped); }
 .tl-row[data-s="success"] .tl-bar { background: linear-gradient(90deg, #9be22b, #5ea800); }
@@ -1292,6 +1308,7 @@ svg { display: block; }
 .tl-row[data-s="queued"] .tl-track { height: 14px; margin: 5px 0; border: 1px dashed var(--border-strong); }
 .tl-dur { position: absolute; top: 50%; transform: translate(7px, -50%); font-size: 12px; font-weight: 600; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tl-dur.before { transform: translate(-7px, -50%); }
+.tl-dur.inside { transform: translateY(-50%); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); font-size: 11px; }
 .tl-dur.tl-idle { left: 8px; transform: translateY(-50%); font-weight: 400; color: var(--muted); font-size: 11.5px; }
 .tl-row[data-s="failure"] .tl-dur { color: var(--c-failure); }
 .tl-row[data-s="running"] .tl-dur { color: var(--c-running); }
@@ -1357,8 +1374,7 @@ svg { display: block; }
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 10px;
   align-items: end;
-  height: 132px;
-  padding: 16px 10px 6px;
+  padding: 16px 10px 10px;
   border-radius: 14px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -1369,15 +1385,16 @@ svg { display: block; }
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  height: 100%;
   min-width: 0;
   cursor: pointer;
 }
 .hbar-val { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hbar-col.outlier .hbar-val { color: var(--c-queued); font-weight: 600; }
 .hbar-track {
   width: 100%;
   max-width: 36px;
-  flex: 1;
+  height: 76px;
+  flex: none;
   display: flex;
   align-items: flex-end;
   border-radius: 8px;
@@ -1391,6 +1408,7 @@ svg { display: block; }
   background: var(--c-success);
   transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s;
 }
+.hbar-col.outlier .hbar-fill { background: linear-gradient(180deg, #eab308, var(--c-success)); }
 .hbar-col[data-s="failure"] .hbar-fill { background: var(--c-failure); }
 .hbar-col[data-s="running"] .hbar-fill { background: var(--c-running); }
 .hbar-col[data-s="cancelled"] .hbar-fill { background: var(--c-queued); }
@@ -1551,7 +1569,7 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
 
 @media (max-width: 1020px) {
   .workspace { grid-template-columns: 1fr; }
-  .office { order: -1; }
+  .office { order: -1; position: static; }
   .summary { grid-template-columns: 1fr; }
   .meter { justify-self: start; }
   .feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -1566,11 +1584,8 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
 }
 
 @media (max-width: 720px) {
-  .pan-btn { display: grid; }
-  .fit-toggle { display: inline-flex; }
-  .office-stage-wrap.fit-mode .pan-btn { display: none; }
-  .hist-bars { grid-template-columns: repeat(5, minmax(0, 1fr)); height: auto; gap: 12px 8px; }
-  .hbar-track { height: 72px; }
+  .hist-bars { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 8px; }
+  .hbar-track { height: 54px; }
 }
 
 @media (max-width: 640px) {
@@ -1667,6 +1682,8 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
   .tl-body { --nw: 0px; --gp: 0px; }
   .tl-row { grid-template-columns: 1fr; gap: 2px; }
   .tl-track { grid-column: 1 / -1; }
+  .tl-mob-dur { display: inline; }
+  .tl-dur:not(.tl-idle) { display: none; }
 
   .feed { grid-template-columns: 1fr; gap: 10px; }
   .fe { flex-direction: row; align-items: flex-start; gap: 12px; }
@@ -2213,7 +2230,7 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
           <span class="q-meta-left">${t.startedAt || t.completedAt ? CLOCK : ""}${esc(meta)}</span>
           <span class="q-meta-actions">
             <button type="button" class="q-expand-btn" data-toggle="${i}" aria-expanded="${isOpen}">${isOpen ? "ซ่อน" : "รายละเอียด"}</button>
-            <a class="q-run-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${t.runUrl ? "เปิดผลการรัน " : "เปิด workflow "}${esc(t.label)}">${t.runUrl ? "ผลการรัน" : "workflow"}${ARROW}</a>
+            <a class="q-run-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${t.runUrl ? "เปิดผลการรัน " : "เปิดหน้างาน "}${esc(t.label)}">${t.runUrl ? "ผลการรัน" : "ดูงาน"}${ARROW}</a>
           </span>
         </div>
         <div class="q-drawer">
@@ -2383,15 +2400,22 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
     $("tl-grid").innerHTML = ticks.map((x) => `<i style="left:${((x / span) * 100).toFixed(2)}%"></i>`).join("");
     $("tl-rows").innerHTML = tasks.map((t, i) => {
       const s = states[i], a = Date.parse(t.startedAt), b = s === "running" ? nowRef : Date.parse(t.completedAt);
-      let bar = "", tag = `<span class="tl-dur tl-idle">${s === "skipped" ? "ข้ามในรอบนี้" : s === "notstarted" ? "ไม่ได้เริ่ม" : s === "queued" ? "รอคิว" : s === "unknown" ? "ไม่ทราบสถานะ" : "—"}</span>`;
+      let bar = "", mobTxt = "", tag = `<span class="tl-dur tl-idle">${s === "skipped" ? "ข้ามในรอบนี้" : s === "notstarted" ? "ไม่ได้เริ่ม" : s === "queued" ? "รอคิว" : s === "unknown" ? "ไม่ทราบสถานะ" : "—"}</span>`;
       if (t0 && a) {
-        const end = b || a, L = ((a - t0) / span) * 100, E = ((end - t0) / span) * 100;
-        bar = `<i class="tl-bar" style="left:${L.toFixed(2)}%;width:${Math.max(0, E - L).toFixed(2)}%"></i>`;
+        const end = b || a, L = ((a - t0) / span) * 100, E = ((end - t0) / span) * 100, W = Math.max(0, E - L);
+        bar = `<i class="tl-bar" style="left:${L.toFixed(2)}%;width:${W.toFixed(2)}%"></i>`;
         const txt = b ? clock(b - a) + (s === "running" ? " · กำลังทำ" : "") : "";
-        tag = txt ? (E > 72 ? `<span class="tl-dur before" style="right:${(100 - L).toFixed(2)}%">${txt}</span>` : `<span class="tl-dur" style="left:${E.toFixed(2)}%">${txt}</span>`) : "";
+        mobTxt = txt;
+        if (txt) {
+          if (E > 72 && L < 18 && W > 22) tag = `<span class="tl-dur inside" style="left:${(L + 1.5).toFixed(2)}%">${txt}</span>`;
+          else if (E > 72) tag = `<span class="tl-dur before" style="right:${(100 - L).toFixed(2)}%">${txt}</span>`;
+          else tag = `<span class="tl-dur" style="left:${E.toFixed(2)}%">${txt}</span>`;
+        } else {
+          tag = "";
+        }
       }
       const url = safeUrl(t.runUrl, `https://github.com/${owner}/${encodeURIComponent(t.repo)}/actions/workflows/${encodeURIComponent(t.workflow)}`);
-      return `<div class="tl-row" data-idx="${i}" data-s="${s}"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(t.label)}"><b aria-hidden="true">${esc(t.icon)}</b><span>${esc(t.label.replace(/^อัปเดต/, ""))}</span></a><div class="tl-track">${bar}${tag}</div></div>`;
+      return `<div class="tl-row" data-idx="${i}" data-s="${s}"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(t.label)}"><b aria-hidden="true">${esc(t.icon)}</b><span>${esc(t.label.replace(/^อัปเดต/, ""))}</span>${mobTxt ? `<em class="tl-mob-dur">${esc(mobTxt)}</em>` : ""}</a><div class="tl-track">${bar}${tag}</div></div>`;
     }).join("");
 
     $("tl-span").textContent = t0 ? (running || between ? "ผ่านไป " : "ใช้เวลารวม ") + clock(tEnd - t0) + " นาที" : "ยังไม่มีข้อมูลรอบการทำงาน";
@@ -2574,17 +2598,21 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
         return { ms, st, dayLbl, url: safeUrl(run.html_url, controllerUrl), num: run.run_number };
       });
       const maxMs = Math.max(...items.map((x) => x.ms), 60000);
+      const sortedMs = items.map((x) => x.ms).sort((a, b) => a - b);
+      const medianMs = sortedMs[Math.floor(sortedMs.length / 2)] || 60000;
       const avgMs = items.reduce((sum, x) => sum + x.ms, 0) / items.length;
       const okCount = items.filter((x) => x.st === "success").length;
       const rate = Math.round((okCount / items.length) * 100);
 
       $("hist-summary").innerHTML =
         `<div class="hist-kpi"><small>อัตราสำเร็จ (${items.length} รอบล่าสุด)</small><strong>${rate}% (${okCount}/${items.length})</strong></div>`
-        + `<div class="hist-kpi"><small>เวลาเฉลี่ยต่อรอบ</small><strong>${clock(avgMs)} นาที</strong></div>`;
+        + `<div class="hist-kpi"><small>เวลาเฉลี่ยต่อรอบ</small><strong>${clock(avgMs)} นาที</strong></div>`
+        + `<div class="hist-kpi"><small>ค่ากลาง (Median)</small><strong>${clock(medianMs)} นาที</strong></div>`;
 
       $("hist-chart").innerHTML = '<div class="hist-bars">' + items.map((x) => {
-        const pct = Math.max(12, Math.round((x.ms / maxMs) * 100));
-        return `<a class="hbar-col" data-s="${x.st}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="รอบ #${x.num} (${x.dayLbl}) · ใช้เวลา ${clock(x.ms)} นาที">
+        const isOutlier = x.ms > medianMs * 2.5;
+        const pct = Math.max(14, Math.round((Math.sqrt(x.ms) / Math.sqrt(maxMs)) * 100));
+        return `<a class="hbar-col${isOutlier ? " outlier" : ""}" data-s="${x.st}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="รอบ #${x.num} (${x.dayLbl}) · ใช้เวลา ${clock(x.ms)} นาที${isOutlier ? " (นานกว่าปกติ)" : ""}">
           <span class="hbar-val">${clock(x.ms)}</span>
           <span class="hbar-track"><span class="hbar-fill" style="height:${pct}%"></span></span>
           <span class="hbar-lbl">${esc(x.dayLbl)}</span>
