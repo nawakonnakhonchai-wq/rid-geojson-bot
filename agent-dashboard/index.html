@@ -1520,6 +1520,154 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
   cursor: pointer;
 }
 
+/* ==========================================================================
+   EMCC Dashboard Portal (13 Systems)
+   ========================================================================== */
+.portal-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.portal-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: border-color 0.16s, background 0.16s;
+}
+.portal-search:focus-within {
+  border-color: var(--c-success);
+  background: var(--surface);
+  color: var(--text);
+}
+.portal-search svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.portal-search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  width: 175px;
+}
+.portal-search input::placeholder { color: var(--muted); }
+
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+}
+.p-tile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 8%, var(--surface)) 0%, var(--surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--c) 22%, var(--border));
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.2s, background 0.18s;
+}
+.p-tile:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--c) 58%, var(--border));
+  box-shadow: var(--shadow-md), 0 8px 20px -14px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.p-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c) 14%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--c) 24%, transparent);
+  overflow: hidden;
+  padding: 3px;
+}
+.p-ico img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.p-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.28;
+}
+.p-meta b {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-meta small {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+.p-go {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, var(--surface-2));
+  transition: background 0.18s, color 0.18s, transform 0.18s;
+}
+.p-tile:hover .p-go {
+  background: var(--c);
+  color: #fff;
+  transform: translate(1px, -1px);
+}
+.portal-empty {
+  display: none;
+  padding: 20px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+}
+.portal-empty.show { display: block; }
+
+@media (max-width: 1120px) {
+  .portal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .portal-search input { width: 135px; }
+}
+@media (max-width: 520px) {
+  .p-tile { padding: 9px 10px; gap: 8px; }
+  .p-ico { width: 38px; height: 38px; border-radius: 10px; }
+  .p-meta b { font-size: 13px; }
+  .p-meta small { font-size: 9.5px; }
+  .p-go { display: none; }
+}
+
 .toast {
   position: fixed;
   z-index: 60;
@@ -1727,6 +1875,10 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
       <span class="rail-lbl">กิจกรรม</span>
     </a>
+    <a class="rail-link" href="#dashboards" data-sec="dashboards" aria-label="ระบบแดชบอร์ดทั้งหมด" title="ระบบแดชบอร์ดทั้งหมด">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="6.5" r="2.2"/><circle cx="17.5" cy="6.5" r="2.2"/><circle cx="6.5" cy="17.5" r="2.2"/><circle cx="17.5" cy="17.5" r="2.2"/><circle cx="12" cy="12" r="2.2"/></svg>
+      <span class="rail-lbl">ระบบอื่น</span>
+    </a>
   </nav>
   <div class="rail-bottom">
     <a class="rail-link" href="https://github.com/nawakonnakhonchai-wq/rid-geojson-bot" target="_blank" rel="noopener noreferrer" aria-label="เปิด GitHub" title="เปิด GitHub">
@@ -1886,6 +2038,39 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
       <a class="panel-link" id="feed-all" href="https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/workflows/run_all_repos.yml" target="_blank" rel="noopener noreferrer">ดูรอบนี้บน GitHub<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></a>
     </div>
     <ol class="feed" id="activity"></ol>
+  </section>
+
+  <!-- EMCC Dashboard Portal -->
+  <section class="panel" id="dashboards" aria-label="ระบบแดชบอร์ดทั้งหมด">
+    <div class="panel-head">
+      <div>
+        <h2>ระบบแดชบอร์ดทั้งหมด</h2>
+        <p>ทางลัดเปิดดูแดชบอร์ดทั้ง 13 ระบบของศูนย์เฝ้าระวังสิ่งแวดล้อม (EMCC)</p>
+      </div>
+      <div class="portal-tools">
+        <label class="portal-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input type="search" id="portal-search" placeholder="ค้นหาระบบ เช่น น้ำ, PM2.5…" aria-label="ค้นหาระบบแดชบอร์ด">
+        </label>
+        <a class="panel-link" href="https://nawakonnakhonchai-wq.github.io/index.html" target="_blank" rel="noopener noreferrer">หน้าหลัก EMCC<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg></a>
+      </div>
+    </div>
+    <div class="portal-grid" id="portal-grid">
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/epp_dashboard/" target="_blank" rel="noopener noreferrer" style="--c:#10b981"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/epp.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ผู้ประกอบการ</b><small>E-PP</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://thanawan-ki.github.io/ieat-emonitoring-line-alert/dss.html" target="_blank" rel="noopener noreferrer" style="--c:#8b5cf6"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/dss.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ระบบตัดสินใจ</b><small>DSS</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/E-Monitoring_Dashboard/" target="_blank" rel="noopener noreferrer" style="--c:#14b8a6"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/emon.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ตรวจวัดมลพิษ</b><small>E-MONITORING</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/Emergency_dashboard/" target="_blank" rel="noopener noreferrer" style="--c:#06b6d4"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/accident.webp" alt="" loading="lazy"></span><span class="p-meta"><b>สถิติอุบัติเหตุ</b><small>ACCIDENTS</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://water-used-dashboard.nawakonnakhonchai.workers.dev/" target="_blank" rel="noopener noreferrer" style="--c:#38bdf8"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/water.webp" alt="" loading="lazy"></span><span class="p-meta"><b>การใช้น้ำ</b><small>WATER USE</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://tmd-earthquake.nawakonnakhonchai.workers.dev/" target="_blank" rel="noopener noreferrer" style="--c:#fb923c"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/quake.webp" alt="" loading="lazy"></span><span class="p-meta"><b>แผ่นดินไหว</b><small>EARTHQUAKE</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/WeatherForecastDaily/#warncard" target="_blank" rel="noopener noreferrer" style="--c:#0ea5e9"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/weather.png" alt="" loading="lazy"></span><span class="p-meta"><b>ข้อมูลสภาพอากาศ</b><small>WEATHER FORECAST</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://thanawan-ki.github.io/ieat-emonitoring-line-alert/dss-riskmap.html?view=data" target="_blank" rel="noopener noreferrer" style="--c:#f43f5e"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/risk.webp" alt="" loading="lazy"></span><span class="p-meta"><b>แผนที่เสี่ยงภัย</b><small>RISK MAP</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://thanawan-ki.github.io/ieat-emonitoring-line-alert/dss-riskmap.html?view=data&amp;hazard=fire#riskCoverage" target="_blank" rel="noopener noreferrer" style="--c:#f97316"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/fire.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ไฟไหม้</b><small>FIRE</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://thanawan-ki.github.io/ieat-emonitoring-line-alert/chemical-report.html?view=data" target="_blank" rel="noopener noreferrer" style="--c:#a855f7"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/chem.webp" alt="" loading="lazy"></span><span class="p-meta"><b>สารเคมีรั่วไหล</b><small>CHEMICAL SPILL</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/rid-geojson-bot/#overview" target="_blank" rel="noopener noreferrer" style="--c:#3b82f6"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/flood.webp" alt="" loading="lazy"></span><span class="p-meta"><b>สถานการณ์ระดับน้ำ</b><small>WATER LEVEL STATUS</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://water-used-dashboard.nawakonnakhonchai.workers.dev/" target="_blank" rel="noopener noreferrer" style="--c:#eab308"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/drought.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ภัยแล้ง</b><small>DROUGHT</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+      <a class="p-tile" href="https://nawakonnakhonchai-wq.github.io/E-Monitoring_Dashboard/" target="_blank" rel="noopener noreferrer" style="--c:#64748b"><span class="p-ico"><img src="https://nawakonnakhonchai-wq.github.io/assets/mascots/pm25.webp" alt="" loading="lazy"></span><span class="p-meta"><b>ฝุ่น PM2.5</b><small>PM2.5 DUST</small></span><span class="p-go" aria-hidden="true">↗</span></a>
+    </div>
+    <div class="portal-empty" id="portal-empty">ไม่พบระบบแดชบอร์ดที่ตรงกับคำค้นหา</div>
   </section>
 
   <footer class="footer">
@@ -2622,6 +2807,24 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
       $("hist-summary").innerHTML = "";
       $("hist-chart").innerHTML = '<div class="hist-empty">ไม่สามารถดึงประวัติ 10 รอบล่าสุดจาก GitHub API ได้ในขณะนี้ (อาจติด Rate Limit) — สามารถเปิดดูโดยตรงได้ที่ปุ่ม "ดูประวัติทั้งหมด" ด้านบน</div>';
     }
+  }
+
+  /* ========================================================================
+     EMCC Dashboard Portal Search
+     ======================================================================== */
+  const portalSearch = $("portal-search");
+  if (portalSearch) {
+    const tiles = Array.from(document.querySelectorAll("#portal-grid .p-tile"));
+    portalSearch.addEventListener("input", () => {
+      const q = portalSearch.value.trim().toLowerCase();
+      let shown = 0;
+      tiles.forEach((el) => {
+        const match = !q || el.textContent.toLowerCase().includes(q);
+        el.style.display = match ? "" : "none";
+        if (match) shown++;
+      });
+      $("portal-empty").classList.toggle("show", shown === 0);
+    });
   }
 
   /* ========================================================================
