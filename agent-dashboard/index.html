@@ -1658,14 +1658,34 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
 }
 @media (max-width: 760px) {
   .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .portal-search input { width: 135px; }
+  .portal-tools { width: 100%; }
+  .portal-search { flex: 1; min-width: 0; }
+  .portal-search input { width: 100%; min-width: 0; }
 }
-@media (max-width: 520px) {
-  .p-tile { padding: 9px 10px; gap: 8px; }
-  .p-ico { width: 38px; height: 38px; border-radius: 10px; }
-  .p-meta b { font-size: 13px; }
-  .p-meta small { font-size: 9.5px; }
-  .p-go { display: none; }
+@media (max-width: 560px) {
+  .portal-tools { flex-direction: column; align-items: stretch; }
+  .portal-tools .panel-link { justify-content: center; }
+  .portal-grid { gap: 10px; }
+  .p-tile {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 14px 10px 12px;
+    gap: 8px;
+  }
+  .p-ico { width: 52px; height: 52px; border-radius: 14px; padding: 4px; }
+  .p-meta { align-items: center; width: 100%; }
+  .p-meta b { font-size: 13.5px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+  .p-meta small { font-size: 9.5px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.2; }
+  .p-go {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
 }
 
 .toast {
@@ -1758,21 +1778,25 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
   .rail-mark, .rail-bottom { display: none; }
   .app-rail nav {
     flex-direction: row;
-    justify-content: space-around;
+    justify-content: space-between;
     width: 100%;
-    gap: 4px;
+    gap: 2px;
   }
   .rail-link {
+    flex: 1;
+    min-width: 0;
     width: auto;
     height: 46px;
-    padding: 4px 10px;
+    padding: 4px 2px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    border-radius: 12px;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    border-radius: 11px;
   }
-  .rail-link svg { width: 19px; height: 19px; }
-  .rail-link span.rail-lbl { display: block; font-size: 10.5px; font-weight: 500; line-height: 1; }
+  .rail-link svg { width: 18px; height: 18px; }
+  .rail-link span.rail-lbl { display: block; font-size: 10px; font-weight: 500; line-height: 1; white-space: nowrap; }
   .rail-link.active::before { display: none; }
 
   .shell {
@@ -1781,6 +1805,9 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
     padding: 10px 12px 84px;
     gap: 12px;
   }
+  .panel { padding: 14px; border-radius: 16px; }
+  .panel-head { margin-bottom: 12px; }
+  .panel-head h2 { font-size: 17px; }
   .top { padding: 8px 10px; gap: 8px; border-radius: 15px; top: 6px; }
   .brand { gap: 8px; }
   .brand-mark { width: 32px; height: 32px; border-radius: 9px; }
@@ -1795,15 +1822,30 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
   .btn-icon { width: 32px; height: 32px; }
   .btn svg { width: 15px; height: 15px; }
 
-  .process { padding: 12px; }
+  .process { padding: 12px; border-radius: 16px; }
   .step-icon { width: 34px; height: 34px; border-radius: 10px; }
   .step-text b { font-size: 13px; }
   .step-text small { font-size: 11.5px; white-space: normal; }
 
-  .summary { padding: 16px 14px 16px 18px; gap: 16px; }
+  .summary { padding: 16px 14px 16px 18px; gap: 14px; border-radius: 16px; }
   .hero-ic { width: 40px; height: 40px; border-radius: 12px; }
   .hero-desc, .hero-buttons { padding-left: 0; }
-  .summary h1 { font-size: 21px; }
+  .hero-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hero-buttons .btn { width: 100%; padding: 9px 10px; font-size: 13px; }
+  .summary h1 { font-size: 20.5px; }
+
+  .filter-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn { flex: none; }
+
+  .q-meta { flex-wrap: wrap; gap: 8px; }
+  .q-meta-left { font-size: 12px; }
+  .q-meta-actions { margin-left: auto; }
+
+  .hist-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hist-kpi { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 11px; }
+  .hist-kpi:first-child { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; }
+  .hist-kpi strong { font-size: 15.5px; }
   .meter {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -1865,7 +1907,7 @@ a.fe-card:hover { background: var(--surface); transform: translateY(-2px); box-s
     </a>
     <a class="rail-link" href="#workflows" data-sec="workflows" aria-label="รายการงาน" title="รายการงาน">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
-      <span class="rail-lbl">งาน (7)</span>
+      <span class="rail-lbl">งาน</span>
     </a>
     <a class="rail-link" href="#history" data-sec="history" aria-label="ประวัติย้อนหลัง" title="ประวัติย้อนหลัง">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-8"/></svg>
