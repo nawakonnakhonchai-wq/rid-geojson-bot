@@ -4,7 +4,7 @@
   "runId": 51011137051,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/51011137051",
   "startedAt": "2026-12-22T08:30:02.166Z",
-  "updatedAt": "2026-12-22T08:33:37.178Z",
+  "updatedAt": "2026-12-22T08:33:39.932Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -73,7 +73,9 @@
       "icon": "⛈️",
       "status": "running",
       "startedAt": "2026-12-22T08:33:37.178Z",
-      "detail": "กำลังเรียก workflow"
+      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "runId": 51011855894,
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherWarningNews/actions/runs/51011855894"
     },
     {
       "repo": "hii-flood-alert",
