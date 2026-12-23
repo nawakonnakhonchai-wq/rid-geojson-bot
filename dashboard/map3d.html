@@ -320,7 +320,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
   let mode = "station", stations = [], dams = [], estates = [], sel = null;
   let orbiting = false, orbitRaf = 0, showRivers = true, showInd = false, watchOnly = true, isSat = false;
-  let selMarker = null, estMarker = null;
+  let selMarker = null, estMarker = null, riverTracks = [], arrowRaf = 0, lastArrowTs = 0;
 
   // Arrow pointing UP (0 deg = North) so icon-rotate: bearing aligns with geographic downstream direction
   function makeArrowImage(fill, stroke) {
@@ -344,51 +344,88 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     return { width: s, height: s, data: new Uint8Array(img.data.buffer) };
   }
 
-  function buildRiverArrows(gj) {
-    const major = [], detail = [];
-    const feats = gj?.features || [];
-    for (const f of feats) {
+  function buildRiverTracks3D(gj) {
+    const tracks = [];
+    for (const f of (gj?.features || [])) {
       const g = f.geometry;
       if (!g) continue;
       const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
       const isMajor = (f.properties?.length_km || 0) >= 250;
-      const stepDetail = 3.5; // km
-      const stepMajor = isMajor ? 14 : 22; // km
-      let accDetail = stepDetail * 0.5, accMajor = stepMajor * 0.5;
       for (const ln of lines) {
         if (!ln || ln.length < 2) continue;
-        for (let i = 0; i < ln.length - 1; i++) {
-          const [x1, y1] = ln[i], [x2, y2] = ln[i + 1];
-          const segKm = distKm(y1, x1, y2, x2);
-          if (segKm < 0.05) continue;
-          const midLat = ((y1 + y2) / 2) * Math.PI / 180;
-          const bearing = (Math.atan2((x2 - x1) * Math.cos(midLat), y2 - y1) * 180 / Math.PI + 360) % 360;
-          let d = 0;
-          while (d + (stepDetail - accDetail) <= segKm) {
-            d += (stepDetail - accDetail);
-            const t = d / segKm;
-            const pt = { type: "Feature", properties: { bearing }, geometry: { type: "Point", coordinates: [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t] } };
-            detail.push(pt);
-            accDetail = 0;
+        const pts = [], cum = [0], bearings = [];
+        let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180, total = 0;
+        for (let i = 0; i < ln.length; i++) {
+          const [lon, lat] = ln[i];
+          pts.push([lon, lat]);
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+          if (lon < minLon) minLon = lon;
+          if (lon > maxLon) maxLon = lon;
+          if (i > 0) {
+            const [pLon, pLat] = pts[i - 1];
+            const segKm = distKm(pLat, pLon, lat, lon);
+            total += segKm;
+            cum.push(total);
+            const midLat = ((pLat + lat) / 2) * Math.PI / 180;
+            bearings.push((Math.atan2((lon - pLon) * Math.cos(midLat), lat - pLat) * 180 / Math.PI + 360) % 360);
           }
-          accDetail += (segKm - d);
-
-          let dm = 0;
-          while (dm + (stepMajor - accMajor) <= segKm) {
-            dm += (stepMajor - accMajor);
-            const t = dm / segKm;
-            const pt = { type: "Feature", properties: { bearing }, geometry: { type: "Point", coordinates: [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t] } };
-            major.push(pt);
-            accMajor = 0;
-          }
-          accMajor += (segKm - dm);
+        }
+        if (total >= 0.25) {
+          tracks.push({ isMajor, minLat, maxLat, minLon, maxLon, pts, cum, bearings, total });
         }
       }
     }
-    return {
-      major: { type: "FeatureCollection", features: major },
-      detail: { type: "FeatureCollection", features: detail }
-    };
+    return tracks;
+  }
+
+  function sampleArrows3D(phase) {
+    const features = [];
+    if (!riverTracks.length) return { type: "FeatureCollection", features };
+    const z = map.getZoom();
+    const b = map.getBounds();
+    const padLat = Math.max(0.6, (b.getNorth() - b.getSouth()) * 0.35);
+    const padLon = Math.max(0.6, (b.getEast() - b.getWest()) * 0.35);
+    const sLat = b.getSouth() - padLat, nLat = b.getNorth() + padLat;
+    const wLon = b.getWest() - padLon, eLon = b.getEast() + padLon;
+
+    for (let ti = 0; ti < riverTracks.length; ti++) {
+      const tr = riverTracks[ti];
+      if (tr.maxLat < sLat || tr.minLat > nLat || tr.maxLon < wLon || tr.minLon > eLon) continue;
+      const step = z >= 10.5 ? 2.8 : z >= 8.5 ? 4.5 : (tr.isMajor ? 15 : 24);
+      let d = phase * step;
+      if (d > tr.total) continue;
+      const { pts, cum, bearings, total } = tr;
+      let idx = 0;
+      while (d <= total) {
+        while (idx < bearings.length - 1 && cum[idx + 1] < d) idx++;
+        const segLen = cum[idx + 1] - cum[idx];
+        if (segLen > 1e-6) {
+          const frac = (d - cum[idx]) / segLen;
+          const lon = pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * frac;
+          const lat = pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * frac;
+          if (lat >= sLat && lat <= nLat && lon >= wLon && lon <= eLon) {
+            features.push({
+              type: "Feature",
+              properties: { bearing: bearings[idx] },
+              geometry: { type: "Point", coordinates: [lon, lat] }
+            });
+          }
+        }
+        d += step;
+      }
+    }
+    return { type: "FeatureCollection", features };
+  }
+
+  function tickArrows3D(ts) {
+    if (!showRivers) { arrowRaf = 0; return; }
+    if (!document.hidden && riverTracks.length && ts - lastArrowTs >= 70) {
+      lastArrowTs = ts;
+      const src = map.getSource("riverArrowsSrc");
+      if (src) src.setData(sampleArrows3D((ts * 0.00028) % 1));
+    }
+    arrowRaf = requestAnimationFrame(tickArrows3D);
   }
 
   function applyRiverTheme() {
@@ -397,14 +434,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
       map.setPaintProperty("riversGlow", "line-opacity", 0.45);
       map.setPaintProperty("riversLine", "line-color", "#38bdf8");
-      map.setLayoutProperty("riversArrowsMajor", "icon-image", "river-arrow-sat");
-      map.setLayoutProperty("riversArrowsDetail", "icon-image", "river-arrow-sat");
+      map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-sat");
     } else {
       map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
       map.setPaintProperty("riversGlow", "line-opacity", 0.32);
       map.setPaintProperty("riversLine", "line-color", "#0284c7");
-      map.setLayoutProperty("riversArrowsMajor", "icon-image", "river-arrow-topo");
-      map.setLayoutProperty("riversArrowsDetail", "icon-image", "river-arrow-topo");
+      map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-topo");
     }
   }
 
@@ -528,8 +563,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     map.addImage("river-arrow-sat", makeArrowImage("#e0f2fe", "#0c4a6e"), { pixelRatio: 2 });
 
     map.addSource("riversSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addSource("riverArrowsMajorSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addSource("riverArrowsDetailSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addSource("riverArrowsSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "riversGlow", type: "line", source: "riversSrc",
       layout: { "line-cap": "round", "line-join": "round" },
@@ -554,32 +588,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       }
     });
     map.addLayer({
-      id: "riversArrowsMajor", type: "symbol", source: "riverArrowsMajorSrc",
-      maxzoom: 8.5,
+      id: "riversArrows", type: "symbol", source: "riverArrowsSrc",
       layout: {
         "icon-image": "river-arrow-topo",
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.48, 8, 0.72],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 8.5, 0.74, 11, 0.92, 14, 1.05],
         "icon-rotate": ["get", "bearing"],
         "icon-rotation-alignment": "map",
         "icon-pitch-alignment": "map",
         "icon-allow-overlap": true,
         "icon-ignore-placement": true
       },
-      paint: { "icon-opacity": 0.92 }
-    });
-    map.addLayer({
-      id: "riversArrowsDetail", type: "symbol", source: "riverArrowsDetailSrc",
-      minzoom: 8.5,
-      layout: {
-        "icon-image": "river-arrow-topo",
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 8.5, 0.72, 11, 0.9, 14, 1.05],
-        "icon-rotate": ["get", "bearing"],
-        "icon-rotation-alignment": "map",
-        "icon-pitch-alignment": "map",
-        "icon-allow-overlap": true,
-        "icon-ignore-placement": true
-      },
-      paint: { "icon-opacity": 0.96 }
+      paint: { "icon-opacity": 0.94 }
     });
     map.on("click", "riversLine", ev => {
       if (map.queryRenderedFeatures(ev.point, { layers: ["ridDots"] }).length) return;
@@ -626,9 +645,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       ]);
       if (rivGj) {
         map.getSource("riversSrc").setData(rivGj);
-        const arrows = buildRiverArrows(rivGj);
-        map.getSource("riverArrowsMajorSrc").setData(arrows.major);
-        map.getSource("riverArrowsDetailSrc").setData(arrows.detail);
+        riverTracks = buildRiverTracks3D(rivGj);
+        map.getSource("riverArrowsSrc").setData(sampleArrows3D(0));
+        if (showRivers && !arrowRaf) arrowRaf = requestAnimationFrame(tickArrows3D);
       }
       if (indGj) {
         map.getSource("indSrc").setData(indGj);
@@ -682,9 +701,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   document.getElementById("btnRivers").addEventListener("click", ev => {
     showRivers = ev.currentTarget.classList.toggle("on");
     const v = showRivers ? "visible" : "none";
-    ["riversGlow", "riversLine", "riversArrowsMajor", "riversArrowsDetail"].forEach(id => {
+    ["riversGlow", "riversLine", "riversArrows"].forEach(id => {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
     });
+    if (showRivers && !arrowRaf) arrowRaf = requestAnimationFrame(tickArrows3D);
   });
   document.getElementById("btnInd").addEventListener("click", ev => {
     showInd = ev.currentTarget.classList.toggle("on");
