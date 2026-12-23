@@ -223,7 +223,7 @@ body.rid-fs-on .rfs-layer { display: block; }
   display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
 }
 .rfs-dark {
-  width: 274px; padding: 13px 15px; border-radius: 15px;
+  width: 306px; padding: 13px 15px; border-radius: 15px;
   background: linear-gradient(135deg, #161d2f, #0f172a); color: #f8fafc;
   box-shadow: 0 12px 28px rgba(0, 0, 0, .32); border: 1px solid rgba(255,255,255,.08);
   display: flex; flex-direction: column; gap: 6px;
@@ -285,3 +285,15 @@ body.rid-fs-on .rfs-layer { display: block; }
 .rfs-pin-lbl b { font-weight: 700; max-width: 145px; overflow: hidden; text-overflow: ellipsis; }
 .rfs-pin-lbl .v { font-weight: 800; font-variant-numeric: tabular-nums; }
 .rfs-pin-lbl .u { color: var(--muted, #637083); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 3D Map Full-Screen Lazy Iframe */
+.rfs-3d-frame {
+  position: fixed; inset: 66px 0 0 0; width: 100vw; height: calc(100vh - 66px);
+  border: 0; z-index: 2260; background: #070b12; display: none;
+}
+body.rid-fs-on.rid-fs-3d .rfs-3d-frame { display: block; }
+body.rid-fs-on.rid-fs-3d .rfs-layer { display: none !important; }
+:root[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
+  background: rgba(20, 25, 35, .82) !important; color: #94a3b8 !important;
+}
+:root[data-theme="dark"] .leaflet-container .leaflet-control-attribution a { color: #cbd5e1 !important; }
