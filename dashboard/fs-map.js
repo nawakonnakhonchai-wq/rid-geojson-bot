@@ -86,6 +86,7 @@
       <button type="button" data-rfsmode="station">สถานีวัดน้ำ</button>
       <button type="button" data-rfsmode="dam">เขื่อนและอ่างเก็บน้ำ</button>
       <button type="button" data-rfsmode="rain">ฝนสะสม 24 ชม.</button>
+      <button type="button" data-rfsmode="3d">🏔️ แผนที่ 3 มิติ</button>
     </div>
     <div class="rfs-top-r">
       <button type="button" class="rfs-exit-top" id="rfsExitTop" title="กลับหน้าภาพรวม (Esc)">⤡ กลับหน้าภาพรวม</button>
@@ -104,7 +105,11 @@
       <div class="rfs-bar" id="rfsBar"></div>
     </div>`;
 
-  document.body.append(topBar, layer);
+  const frame3d = document.createElement("iframe");
+  frame3d.id = "rfs3dFrame";
+  frame3d.className = "rfs-3d-frame";
+  frame3d.title = "แผนที่ภูมิประเทศ 3 มิติ RIDWater";
+  document.body.append(topBar, layer, frame3d);
 
   function activeMapObj() {
     if (FS.mode === "station") return window.RID_FS?.stationMap?.() || null;
@@ -124,9 +129,15 @@
     FS.mode = mode;
     FS.tab = "watch";
     document.body.classList.add("rid-fs-on");
-    document.getElementById(HOST_IDS[mode])?.classList.add("rid-fs-host");
+    document.body.classList.toggle("rid-fs-3d", mode === "3d");
     topBar.querySelectorAll("[data-rfsmode]").forEach(b => b.classList.toggle("on", b.dataset.rfsmode === mode));
 
+    if (mode === "3d") {
+      if (!frame3d.getAttribute("src")) frame3d.src = "dashboard/map3d.html?v=1";
+      return;
+    }
+
+    document.getElementById(HOST_IDS[mode])?.classList.add("rid-fs-host");
     const m = activeMapObj();
     if (m) {
       m.scrollWheelZoom.enable();
@@ -146,7 +157,7 @@
     if (prevMap) prevMap.scrollWheelZoom.disable();
     Object.values(HOST_IDS).forEach(id => document.getElementById(id)?.classList.remove("rid-fs-host"));
     FS.mode = null;
-    document.body.classList.remove("rid-fs-on");
+    document.body.classList.remove("rid-fs-on", "rid-fs-3d");
     setTimeout(() => {
       window.RID_FS?.stationMap?.()?.invalidateSize();
       window.RID_FS?.damMap?.()?.invalidateSize();
@@ -537,7 +548,7 @@
       if (!bounds.contains([item.lat, item.lon])) continue;
       const pt = m.latLngToContainerPoint([item.lat, item.lon]);
       // Simple screen-space collision check so labels never overlap
-      if (placed.some(p => Math.abs(p.x - pt.x) < 138 && Math.abs(p.y - pt.y) < 26)) continue;
+      if (placed.some(p => Math.abs(p.x - pt.x) < 168 && Math.abs(p.y - pt.y) < 28)) continue;
       placed.push(pt);
       const info = buildFn(item);
       if (!info) continue;
