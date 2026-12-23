@@ -1,0 +1,441 @@
+(() => {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const FS = { mode: null, tab: "watch", collapsed: false }; // mode: null | "station" | "dam" | "rain"
+  const MAP_IDS = { station: "map", dam: "damMap", rain: "rainMap" };
+
+  // Inject "เต็มจอ" buttons on all 3 map card headers
+  const FS_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  [
+    ["#mapcard .tbl-ctrl", "station"],
+    ["#dammapcard .tbl-ctrl", "dam"],
+    ["#rainmapcard .tbl-ctrl", "rain"],
+  ].forEach(([sel, mode]) => {
+    const host = document.querySelector(sel);
+    if (!host) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "rid-fs-open";
+    btn.dataset.fsOpen = mode;
+    btn.title = "เปิดโหมดแผนที่เต็มจอ (Floating Cards)";
+    btn.innerHTML = `${FS_ICON}เต็มจอ`;
+    btn.addEventListener("click", () => openFs(mode));
+    host.appendChild(btn);
+  });
+
+  // Build floating shell once
+  const topBar = document.createElement("header");
+  topBar.className = "rfs-top";
+  topBar.innerHTML = `
+    <div class="rfs-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-logo"/></svg><span>RID<b>Water</b></span></div>
+    <div class="rfs-tabs" role="tablist" aria-label="สลับแผนที่เต็มจอ">
+      <button type="button" data-rfsmode="station">สถานีวัดน้ำ</button>
+      <button type="button" data-rfsmode="dam">เขื่อนและอ่างเก็บน้ำ</button>
+      <button type="button" data-rfsmode="rain">ฝนสะสม 24 ชม.</button>
+    </div>
+    <div class="rfs-top-r">
+      <button type="button" class="rfs-exit-top" id="rfsExitTop" title="กลับหน้าภาพรวม (Esc)">⤡ กลับหน้าภาพรวม</button>
+    </div>`;
+
+  const layer = document.createElement("div");
+  layer.className = "rfs-layer";
+  layer.innerHTML = `
+    <aside class="rfs-left" id="rfsLeft">
+      <button type="button" class="rfs-collapse" id="rfsCollapse" title="พับ/ขยายแผงซ้าย" aria-label="พับหรือขยายแผงซ้าย">«</button>
+      <div class="rfs-left-inner" id="rfsLeftBody"></div>
+    </aside>
+    <div class="rfs-tr" id="rfsTr"></div>
+    <div class="rfs-br">
+      <div class="rfs-dark" id="rfsDark"></div>
+      <div class="rfs-bar" id="rfsBar"></div>
+    </div>`;
+
+  document.body.append(topBar, layer);
+
+  function activeMapObj() {
+    if (FS.mode === "station") return window.RID_FS?.stationMap?.() || null;
+    if (FS.mode === "dam") return window.RID_FS?.damMap?.() || null;
+    if (FS.mode === "rain") return window.RID_RAIN_FS?.map?.() || null;
+    return null;
+  }
+
+  const HOST_IDS = { station: "mapcard", dam: "dammapcard", rain: "rainmapcard" };
+
+  function openFs(mode) {
+    // Clear previous active map class & scrollWheelZoom
+    const prevMap = activeMapObj();
+    if (prevMap) prevMap.scrollWheelZoom.disable();
+    Object.values(HOST_IDS).forEach(id => document.getElementById(id)?.classList.remove("rid-fs-host"));
+
+    FS.mode = mode;
+    FS.tab = "watch";
+    document.body.classList.add("rid-fs-on");
+    document.getElementById(HOST_IDS[mode])?.classList.add("rid-fs-host");
+    topBar.querySelectorAll("[data-rfsmode]").forEach(b => b.classList.toggle("on", b.dataset.rfsmode === mode));
+
+    const m = activeMapObj();
+    if (m) {
+      m.scrollWheelZoom.enable();
+      m.off("zoomend", syncZoomLbl);
+      m.on("zoomend", syncZoomLbl);
+    }
+    renderFs();
+    setTimeout(() => {
+      const mm = activeMapObj();
+      if (mm) { mm.invalidateSize(); syncZoomLbl(); }
+    }, 150);
+  }
+
+  function closeFs() {
+    if (!FS.mode) return;
+    const prevMap = activeMapObj();
+    if (prevMap) prevMap.scrollWheelZoom.disable();
+    Object.values(HOST_IDS).forEach(id => document.getElementById(id)?.classList.remove("rid-fs-host"));
+    FS.mode = null;
+    document.body.classList.remove("rid-fs-on");
+    setTimeout(() => {
+      window.RID_FS?.stationMap?.()?.invalidateSize();
+      window.RID_FS?.damMap?.()?.invalidateSize();
+      window.RID_RAIN_FS?.map?.()?.invalidateSize();
+    }, 160);
+  }
+
+  function syncZoomLbl() {
+    const z = document.getElementById("rfsZoomLbl");
+    const m = activeMapObj();
+    if (z && m) z.textContent = `Z${Math.round(m.getZoom())}`;
+  }
+
+  function renderToolbar() {
+    const bar = document.getElementById("rfsBar");
+    if (!bar) return;
+    const m = activeMapObj();
+    const zTxt = m ? `Z${Math.round(m.getZoom())}` : "Z6";
+    let extras = "";
+    if (FS.mode === "station" && window.RID_FS) {
+      const f = window.RID_FS.layerFlags();
+      extras = `<span class="rfs-sep"></span>
+        <button type="button" data-rfsact="rivers" class="${f.rivers ? "on" : ""}">แม่น้ำ</button>
+        <button type="button" data-rfsact="ind" class="${f.ind ? "on" : ""}">นิคมฯ</button>
+        <button type="button" data-rfsact="flood" class="${f.flood ? "on" : ""}">น้ำท่วม 69</button>`;
+    } else if (FS.mode === "dam" && window.RID_FS) {
+      const f = window.RID_FS.layerFlags();
+      extras = `<span class="rfs-sep"></span>
+        <button type="button" data-rfsact="rivers" class="${f.rivers ? "on" : ""}">แม่น้ำ</button>
+        <button type="button" data-rfsact="ind" class="${f.ind ? "on" : ""}">นิคมฯ</button>`;
+    } else if (FS.mode === "rain" && window.RID_RAIN_FS) {
+      const on = !!window.RID_RAIN_FS.state().indOn;
+      extras = `<span class="rfs-sep"></span>
+        <button type="button" data-rfsact="rainInd" class="${on ? "on" : ""}">นิคมฯ</button>`;
+    }
+    bar.innerHTML = `
+      <button type="button" data-rfsact="exit">⤡ ภาพรวม</button>
+      <span class="rfs-sep"></span>
+      <button type="button" data-rfsact="zout" aria-label="ซูมออก">−</button>
+      <span class="rfs-zval" id="rfsZoomLbl">${zTxt}</span>
+      <button type="button" data-rfsact="zin" aria-label="ซูมเข้า">+</button>
+      <span class="rfs-sep"></span>
+      <button type="button" data-rfsact="th">โฟกัสไทย</button>
+      ${extras}`;
+  }
+
+  function renderStationFs() {
+    const api = window.RID_FS;
+    const left = document.getElementById("rfsLeftBody"), tr = document.getElementById("rfsTr"), dk = document.getElementById("rfsDark");
+    if (!api) { left.innerHTML = `<div class="msg">กำลังโหลดข้อมูลสถานี…</div>`; return; }
+    const S = api.stations();
+    const list = S.list || [];
+    const s = S.sel || list[0] || null;
+    const watchList = [...list].filter(x => x.pct != null && x.pct >= 70).sort((a, b) => b.pct - a.pct);
+    const pool = (FS.tab === "watch" ? (watchList.length ? watchList : [...list].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))) : [...list].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))).slice(0, 15);
+    const provSel = document.getElementById("fProv");
+    const stSel = document.getElementById("fStatus");
+
+    if (s) {
+      const st = api.wStatus(s.pct);
+      const col = st.color || "#2f80ed";
+      const pctStr = s.pct == null ? "–" : `${api.fmt(s.pct, 1)}%`;
+      left.innerHTML = `
+        <div class="rfsl-head">
+          <div class="rfsl-badge" style="background:${col}">${pctStr}</div>
+          <div style="min-width:0">
+            <div class="rfsl-title">${esc(s.code)} ${esc(s.name)}</div>
+            <div class="rfsl-sub">${esc([s.river, s.prov && "จ." + s.prov].filter(Boolean).join(" · "))}</div>
+          </div>
+        </div>
+        <div class="rfsl-specs">
+          <div><span>ระดับน้ำ</span><b>${s.wl == null ? "–" : api.fmt(s.wl, 2) + " ม."}</b></div>
+          <div><span>ห่างตลิ่ง</span><b>${s.diff == null ? "–" : api.fmt(s.diff, 2) + " ม."}</b></div>
+          <div><span>แนวโน้ม</span><b>${esc(s.trend || "–")}</b></div>
+        </div>
+        <div class="rfsl-filters">
+          <div class="rfsl-sel"><label>จังหวัด</label><select id="rfsProv">${provSel ? provSel.innerHTML : '<option value="">ทั้งประเทศ</option>'}</select></div>
+          <div class="rfsl-sel"><label>สถานะ</label><select id="rfsStat">${stSel ? stSel.innerHTML : '<option value="">ทุกสถานะ</option>'}</select></div>
+        </div>
+        <button type="button" class="rfsl-cta" id="rfsFocusSt">โฟกัสสถานี ${esc(s.code)} บนแผนที่</button>
+        <div class="rfsl-tabs">
+          <button type="button" data-rfstab="watch" class="${FS.tab === "watch" ? "on" : ""}">เฝ้าระวัง (${watchList.length})</button>
+          <button type="button" data-rfstab="all" class="${FS.tab === "all" ? "on" : ""}">ทั้งหมด (${list.length})</button>
+        </div>
+        <div class="rfsl-list">${pool.map((x, i) => {
+          const xs = api.wStatus(x.pct);
+          return `<button type="button" class="rfsl-item${x.code === s.code ? " sel" : ""}" data-stcode="${esc(x.code)}">
+            <span class="rfsl-num">${i + 1}</span>
+            <span class="rfsl-box">
+              <span class="rfsl-top"><span class="rfsl-pill" style="background:${xs.color}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
+              <span class="rfsl-loc">${esc(x.code)} ${esc(x.name)}</span>
+              <span class="rfsl-meta">${esc(x.prov ? "จ." + x.prov : "")} · ห่างตลิ่ง ${x.diff == null ? "–" : api.fmt(x.diff, 2) + " ม."}</span>
+            </span>
+          </button>`;
+        }).join("")}</div>`;
+      const rp = left.querySelector("#rfsProv"), rs = left.querySelector("#rfsStat");
+      if (rp && provSel) { rp.value = provSel.value; rp.addEventListener("change", () => { provSel.value = rp.value; provSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      if (rs && stSel) { rs.value = stSel.value; rs.addEventListener("change", () => { stSel.value = rs.value; stSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      left.querySelector("#rfsFocusSt")?.addEventListener("click", () => api.selectStation(s, { fly: true }));
+      left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
+      left.querySelectorAll("[data-stcode]").forEach(b => b.addEventListener("click", () => {
+        const found = list.find(x => x.code === b.dataset.stcode);
+        if (found) api.selectStation(found, { fly: true });
+      }));
+
+      // Top-Right Card: % Bank + Nearest IEAT Estate
+      const est = api.estOf(s);
+      const barPct = Math.max(4, Math.min(100, s.pct || 0));
+      tr.innerHTML = `
+        <div class="rfstr-head">
+          <span class="rfstr-ico" style="background:${col}">💧</span>
+          <div style="min-width:0"><div class="rfstr-nm">ระดับน้ำเทียบตลิ่ง</div><div class="rfstr-op">${esc(st.label)} · ${esc(s.basin || "ลุ่มน้ำไทย")}</div></div>
+        </div>
+        ${est ? `<div class="rfstr-pill"><span>นิคมฯ ${esc(est.est)}</span><span>ห่าง ${api.fmtKm(est.km)}</span></div>` : ""}
+        <div>
+          <div class="rfstr-lbl">ความจุลำน้ำเทียบระดับตลิ่ง (100% = เสมอตลิ่ง)</div>
+          <div class="rfstr-track"><div class="rfstr-fill" style="width:${barPct}%;background:${col}"></div></div>
+        </div>
+        <div class="rfstr-foot"><b>${pctStr}</b><span>${s.q != null ? `ไหล ${api.fmt(s.q, 0)} ลบ.ม./วิ` : esc(s.trend || "")}</span></div>`;
+    }
+
+    // Bottom-Right Dark Summary Card
+    const cnt = { over: 0, high: 0, norm: 0, low: 0 };
+    list.forEach(x => { const k = api.wStatus(x.pct).key; if (cnt[k] != null) cnt[k]++; });
+    const tot = Math.max(1, cnt.over + cnt.high + cnt.norm + cnt.low);
+    const bCls = cnt.over > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
+    const bTxt = cnt.over > 0 ? `ล้นตลิ่ง ${cnt.over} สถานี` : cnt.high > 0 ? `เฝ้าระวังน้ำมาก ${cnt.high} สถานี` : "สถานการณ์น้ำปกติ";
+    dk.innerHTML = `
+      <span class="rfsd-badge ${bCls}"><i></i>${bTxt}</span>
+      <div class="rfsd-title">สถานีวัดน้ำทั้งหมด ${list.length.toLocaleString("th-TH")} แห่ง</div>
+      <div class="rfsd-sub">ล้นตลิ่ง ${cnt.over} · น้ำมาก ${cnt.high} · ปกติ ${cnt.norm} · น้ำน้อย ${cnt.low}</div>
+      <div class="rfsd-bar">
+        <i style="width:${cnt.over/tot*100}%;background:#ef4444"></i>
+        <i style="width:${cnt.high/tot*100}%;background:#f59e0b"></i>
+        <i style="width:${cnt.norm/tot*100}%;background:#22c55e"></i>
+        <i style="width:${cnt.low/tot*100}%;background:#38bdf8"></i>
+      </div>`;
+  }
+
+  function renderDamFs() {
+    const api = window.RID_FS;
+    const left = document.getElementById("rfsLeftBody"), tr = document.getElementById("rfsTr"), dk = document.getElementById("rfsDark");
+    if (!api) { left.innerHTML = `<div class="msg">กำลังโหลดข้อมูลเขื่อน…</div>`; return; }
+    const D = api.dams();
+    const list = D.list || [];
+    const d = D.sel || list[0] || null;
+    const watchList = [...list].filter(x => x.pct != null && x.pct >= 80).sort((a, b) => b.pct - a.pct);
+    const pool = (FS.tab === "watch" ? (watchList.length ? watchList : [...list].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1))) : [...list].sort((a, b) => (b.cap ?? 0) - (a.cap ?? 0))).slice(0, 15);
+    const regSel = document.getElementById("dRegion");
+
+    if (d) {
+      const st = api.dStatus(d.pct);
+      const col = st.color || "#2f80ed";
+      const pctStr = d.pct == null ? "–" : `${api.fmt(d.pct, 1)}%`;
+      left.innerHTML = `
+        <div class="rfsl-head">
+          <div class="rfsl-badge" style="background:${col}">${pctStr}</div>
+          <div style="min-width:0">
+            <div class="rfsl-title">${esc(d.name)}</div>
+            <div class="rfsl-sub">${esc(d.region)} · ${d.large ? "เขื่อนขนาดใหญ่" : "อ่างขนาดกลาง"}</div>
+          </div>
+        </div>
+        <div class="rfsl-specs">
+          <div><span>ปริมาตรน้ำ</span><b>${d.vol == null ? "–" : api.fmt(d.vol, 0) + " ล."}</b></div>
+          <div><span>ไหลเข้า</span><b>${d.inflow == null ? "–" : api.fmt(d.inflow, 2)}</b></div>
+          <div><span>ระบายออก</span><b>${d.outflow == null ? "–" : api.fmt(d.outflow, 2)}</b></div>
+        </div>
+        <div class="rfsl-filters">
+          <div class="rfsl-sel"><label>ภูมิภาค</label><select id="rfsDReg">${regSel ? regSel.innerHTML : '<option value="">ทุกภาค</option>'}</select></div>
+          <div class="rfsl-sel"><label>ขนาดเขื่อน</label><select id="rfsDSize"><option value="">ทั้งหมด</option><option value="large"${D.size === "large" ? " selected" : ""}>ขนาดใหญ่</option><option value="medium"${D.size === "medium" ? " selected" : ""}>ขนาดกลาง</option></select></div>
+        </div>
+        <button type="button" class="rfsl-cta" id="rfsFocusDam">โฟกัส ${esc(d.name)} บนแผนที่</button>
+        <div class="rfsl-tabs">
+          <button type="button" data-rfstab="watch" class="${FS.tab === "watch" ? "on" : ""}">น้ำมาก ≥80% (${watchList.length})</button>
+          <button type="button" data-rfstab="all" class="${FS.tab === "all" ? "on" : ""}">เขื่อนหลัก (${list.length})</button>
+        </div>
+        <div class="rfsl-list">${pool.map((x, i) => {
+          const xs = api.dStatus(x.pct);
+          return `<button type="button" class="rfsl-item${x.id === d.id ? " sel" : ""}" data-damid="${esc(x.id)}">
+            <span class="rfsl-num">${i + 1}</span>
+            <span class="rfsl-box">
+              <span class="rfsl-top"><span class="rfsl-pill" style="background:${xs.color}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
+              <span class="rfsl-loc">${esc(x.name)}</span>
+              <span class="rfsl-meta">${esc(x.region)} · ปริมาตร ${x.vol == null ? "–" : api.fmt(x.vol, 0)} ล้าน ลบ.ม.</span>
+            </span>
+          </button>`;
+        }).join("")}</div>`;
+      const rr = left.querySelector("#rfsDReg"), rz = left.querySelector("#rfsDSize");
+      if (rr && regSel) { rr.value = regSel.value; rr.addEventListener("change", () => { regSel.value = rr.value; regSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      if (rz) rz.addEventListener("change", () => { document.querySelector(`#dams [data-size="${rz.value}"]`)?.click(); setTimeout(renderFs, 60); });
+      left.querySelector("#rfsFocusDam")?.addEventListener("click", () => api.selectDam(d, { fly: true }));
+      left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
+      left.querySelectorAll("[data-damid]").forEach(b => b.addEventListener("click", () => {
+        const found = list.find(x => x.id === b.dataset.damid);
+        if (found) api.selectDam(found, { fly: true });
+      }));
+
+      const usable = d.vol != null && d.dead != null ? Math.max(0, d.vol - d.dead) : null;
+      const barPct = Math.max(4, Math.min(100, d.pct || 0));
+      tr.innerHTML = `
+        <div class="rfstr-head">
+          <span class="rfstr-ico" style="background:${col}">🏞️</span>
+          <div style="min-width:0"><div class="rfstr-nm">${esc(d.name)}</div><div class="rfstr-op">${esc(st.label)} · เก็บกักปกติ ${d.normal ? api.fmt(d.normal, 0) + " ล." : "–"}</div></div>
+        </div>
+        ${usable != null ? `<div class="rfstr-pill"><span>น้ำใช้การได้</span><span>${api.fmt(usable, 0)} ล้าน ลบ.ม.</span></div>` : ""}
+        <div>
+          <div class="rfstr-lbl">ปริมาณน้ำเทียบระดับเก็บกักปกติ (%)</div>
+          <div class="rfstr-track"><div class="rfstr-fill" style="width:${barPct}%;background:${col}"></div></div>
+        </div>
+        <div class="rfstr-foot"><b>${pctStr}</b><span>${d.vol != null ? api.fmt(d.vol, 0) + " ล้าน ลบ.ม." : ""}</span></div>`;
+    }
+
+    const cnt = { over: 0, high: 0, norm: 0, low: 0 };
+    list.forEach(x => { const k = api.dStatus(x.pct).key; if (cnt[k] != null) cnt[k]++; });
+    const tot = Math.max(1, cnt.over + cnt.high + cnt.norm + cnt.low);
+    const bCls = cnt.over > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
+    dk.innerHTML = `
+      <span class="rfsd-badge ${bCls}"><i></i>${cnt.over ? `เกินเก็บกัก ${cnt.over} แห่ง` : `น้ำมาก ${cnt.high} แห่ง`}</span>
+      <div class="rfsd-title">เขื่อนและอ่างเก็บน้ำ ${list.length.toLocaleString("th-TH")} แห่ง</div>
+      <div class="rfsd-sub">เกินเก็บกัก ${cnt.over} · น้ำมาก ${cnt.high} · ปกติ ${cnt.norm} · น้ำน้อย ${cnt.low}</div>
+      <div class="rfsd-bar">
+        <i style="width:${cnt.over/tot*100}%;background:#ef4444"></i>
+        <i style="width:${cnt.high/tot*100}%;background:#f59e0b"></i>
+        <i style="width:${cnt.norm/tot*100}%;background:#22c55e"></i>
+        <i style="width:${cnt.low/tot*100}%;background:#38bdf8"></i>
+      </div>`;
+  }
+
+  function renderRainFs() {
+    const api = window.RID_RAIN_FS;
+    const left = document.getElementById("rfsLeftBody"), tr = document.getElementById("rfsTr"), dk = document.getElementById("rfsDark");
+    if (!api) { left.innerHTML = `<div class="msg">กำลังโหลดข้อมูลฝน…</div>`; return; }
+    const R = api.state();
+    const pts = (R.pts || []).filter(p => api.inScope(p)).sort((a, b) => b.r - a.r);
+    const wet = pts.filter(p => p.r >= 0.1);
+    const p = R.selPt && pts.includes(R.selPt) ? R.selPt : (pts[0] || null);
+    const pool = (FS.tab === "watch" ? pts.filter(x => x.r >= 10) : pts).slice(0, 15);
+    const basinSel = document.getElementById("rBasin");
+
+    if (p) {
+      const lv = api.lvOf(p.r), col = api.col(lv);
+      left.innerHTML = `
+        <div class="rfsl-head">
+          <div class="rfsl-badge" style="background:${col}">${api.fmt(p.r)} มม.</div>
+          <div style="min-width:0">
+            <div class="rfsl-title">${esc(p.n || "สถานีวัดฝน")}</div>
+            <div class="rfsl-sub">${esc([p.a && "อ." + p.a, p.p && "จ." + p.p].filter(Boolean).join(" "))}</div>
+          </div>
+        </div>
+        <div class="rfsl-specs">
+          <div><span>ระดับฝน</span><b>${esc(lv.label)}</b></div>
+          <div><span>ฝน 1 ชม.</span><b>${p.h == null ? "–" : api.fmt(p.h) + " มม."}</b></div>
+          <div><span>ลุ่มน้ำ</span><b>${esc(api.basinName(p.b))}</b></div>
+        </div>
+        <div class="rfsl-filters" style="grid-template-columns:1fr">
+          <div class="rfsl-sel"><label>กรองตามลุ่มน้ำ</label><select id="rfsRBasin">${basinSel ? basinSel.innerHTML : '<option value="">ทุกลุ่มน้ำ</option>'}</select></div>
+        </div>
+        <button type="button" class="rfsl-cta" id="rfsFocusRain">โฟกัสสถานีวัดฝนนี้บนแผนที่</button>
+        <div class="rfsl-tabs">
+          <button type="button" data-rfstab="watch" class="${FS.tab === "watch" ? "on" : ""}">ปานกลาง–หนัก (${pts.filter(x => x.r >= 10).length})</button>
+          <button type="button" data-rfstab="all" class="${FS.tab === "all" ? "on" : ""}">สูงสุด 15 สถานี</button>
+        </div>
+        <div class="rfsl-list">${(pool.length ? pool : pts.slice(0, 15)).map((x, i) => {
+          const xl = api.lvOf(x.r), xc = api.col(xl);
+          return `<button type="button" class="rfsl-item${x === p ? " sel" : ""}" data-ridx="${i}">
+            <span class="rfsl-num">${i + 1}</span>
+            <span class="rfsl-box">
+              <span class="rfsl-top"><span class="rfsl-pill" style="background:${xc}">${api.fmt(x.r)} มม.</span><span style="color:var(--muted)">${esc(xl.label)}</span></span>
+              <span class="rfsl-loc">${esc(x.n || "สถานีวัดฝน")}</span>
+              <span class="rfsl-meta">${esc(x.p ? "จ." + x.p : "")} · ${esc(api.basinName(x.b))}</span>
+            </span>
+          </button>`;
+        }).join("")}</div>`;
+      const rb = left.querySelector("#rfsRBasin");
+      if (rb && basinSel) { rb.value = basinSel.value; rb.addEventListener("change", () => { basinSel.value = rb.value; basinSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      left.querySelector("#rfsFocusRain")?.addEventListener("click", () => api.selectPt(p));
+      left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
+      const shownArr = pool.length ? pool : pts.slice(0, 15);
+      left.querySelectorAll("[data-ridx]").forEach(b => b.addEventListener("click", () => api.selectPt(shownArr[+b.dataset.ridx])));
+
+      const barPct = Math.max(4, Math.min(100, Math.round((p.r / 90) * 100)));
+      tr.innerHTML = `
+        <div class="rfstr-head">
+          <span class="rfstr-ico" style="background:${col}">🌧️</span>
+          <div style="min-width:0"><div class="rfstr-nm">ฝนสะสม 24 ชม.</div><div class="rfstr-op">${esc(lv.label)} · ${esc(p.ag || "ThaiWater")}</div></div>
+        </div>
+        <div class="rfstr-pill"><span>เกณฑ์ฝนหนักมาก</span><span>&gt; 90 มม./24 ชม.</span></div>
+        <div>
+          <div class="rfstr-lbl">ปริมาณฝนสะสมเทียบเกณฑ์ฝนหนักมาก (90 มม.)</div>
+          <div class="rfstr-track"><div class="rfstr-fill" style="width:${barPct}%;background:${col}"></div></div>
+        </div>
+        <div class="rfstr-foot"><b>${api.fmt(p.r)} มม.</b><span>${p.p ? "จ." + esc(p.p) : ""}</span></div>`;
+    }
+
+    const heavy = pts.filter(x => x.r > 35).length;
+    const mod = pts.filter(x => x.r > 10 && x.r <= 35).length;
+    const bCls = heavy > 0 ? "crit" : mod > 0 ? "warn" : "";
+    dk.innerHTML = `
+      <span class="rfsd-badge ${bCls}"><i></i>${heavy ? `ฝนหนัก–หนักมาก ${heavy} สถานี` : `มีฝนตก ${wet.length} สถานี`}</span>
+      <div class="rfsd-title">สถานีวัดฝน ${pts.length.toLocaleString("th-TH")} แห่ง</div>
+      <div class="rfsd-sub">หนักมาก/หนัก ${heavy} · ปานกลาง ${mod} · มีฝนรวม ${wet.length} สถานี</div>
+      <div class="rfsd-bar">
+        <i style="width:${heavy/Math.max(1,pts.length)*100}%;background:#ef4444"></i>
+        <i style="width:${mod/Math.max(1,pts.length)*100}%;background:#f59e0b"></i>
+        <i style="width:${Math.max(0,wet.length-heavy-mod)/Math.max(1,pts.length)*100}%;background:#38bdf8"></i>
+      </div>`;
+  }
+
+  function renderFs() {
+    if (!FS.mode) return;
+    if (FS.mode === "station") renderStationFs();
+    else if (FS.mode === "dam") renderDamFs();
+    else if (FS.mode === "rain") renderRainFs();
+    renderToolbar();
+  }
+
+  // Wire global events
+  topBar.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-rfsmode]");
+    if (b) openFs(b.dataset.rfsmode);
+  });
+  document.getElementById("rfsExitTop").addEventListener("click", closeFs);
+  document.getElementById("rfsCollapse").addEventListener("click", ev => {
+    FS.collapsed = !FS.collapsed;
+    document.getElementById("rfsLeft").classList.toggle("collapsed", FS.collapsed);
+    ev.currentTarget.textContent = FS.collapsed ? "»" : "«";
+  });
+  document.getElementById("rfsBar").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-rfsact]");
+    if (!b) return;
+    const a = b.dataset.rfsact, m = activeMapObj();
+    if (a === "exit") closeFs();
+    else if (a === "zin" && m) m.zoomIn();
+    else if (a === "zout" && m) m.zoomOut();
+    else if (a === "th") {
+      if (FS.mode === "rain") window.RID_RAIN_FS?.focusTH?.();
+      else window.RID_FS?.focusTH?.(m);
+    } else if (a === "rivers") { window.RID_FS?.toggleRivers?.(); renderToolbar(); }
+    else if (a === "ind") { window.RID_FS?.toggleInd?.(); renderToolbar(); }
+    else if (a === "flood") { window.RID_FS?.toggleFlood?.(); renderToolbar(); }
+    else if (a === "rainInd") { window.RID_RAIN_FS?.toggleInd?.(); renderToolbar(); }
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && FS.mode) closeFs();
+  });
+  window.addEventListener("rid-fs-update", () => { if (FS.mode) renderFs(); });
+})();
