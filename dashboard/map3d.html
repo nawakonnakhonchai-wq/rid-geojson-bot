@@ -157,6 +157,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
 .maplibregl-ctrl-attrib { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px !important; }
 .maplibregl-ctrl-attrib a { color: var(--text) !important; }
+.maplibregl-popup-content {
+  background: var(--glass) !important; backdrop-filter: blur(10px);
+  color: var(--text) !important; border: 1px solid var(--glass-bd);
+  border-radius: 12px !important; padding: 9px 12px !important;
+  font-family: "Sarabun", "Inter", system-ui, sans-serif; font-size: 12.5px; line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0,0,0,.22) !important;
+}
+.maplibregl-popup-tip { border-top-color: var(--glass) !important; border-bottom-color: var(--glass) !important; }
+.maplibregl-popup-close-button { color: var(--muted) !important; font-size: 15px; padding: 2px 6px; }
 @media (max-width: 980px) {
   .shell { grid-template-columns: 1fr; }
   .col-list, .col-detail { display: none; }
@@ -206,7 +215,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     <div class="ctrl-tr">
       <button type="button" class="gbtn on" id="btnWatch" title="แสดงเฉพาะจุดเฝ้าระวัง (ล้นตลิ่ง/น้ำมาก) เพื่อลดความลายตา">⚠ เฉพาะเฝ้าระวัง</button>
       <button type="button" class="gbtn" id="btnBase" title="สลับพื้นหลัง แผนที่เรียบ 3D / ภาพถ่ายดาวเทียม 3D">🛰️ ดาวเทียม</button>
-      <button type="button" class="gbtn on" id="btnRivers">≈ แม่น้ำ</button>
+      <button type="button" class="gbtn on" id="btnRivers" title="แสดง/ซ่อนเส้นทางแม่น้ำและทิศทางการไหลของน้ำ">≈ ทิศทางน้ำ</button>
       <button type="button" class="gbtn" id="btnInd">◇ นิคมฯ ทั้งหมด</button>
       <button type="button" class="gbtn on" id="btn3d">3D</button>
       <button type="button" class="gbtn" id="btnOrbit">⟳ หมุน</button>
@@ -312,6 +321,92 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   let mode = "station", stations = [], dams = [], estates = [], sel = null;
   let orbiting = false, orbitRaf = 0, showRivers = true, showInd = false, watchOnly = true, isSat = false;
   let selMarker = null, estMarker = null;
+
+  // Arrow pointing UP (0 deg = North) so icon-rotate: bearing aligns with geographic downstream direction
+  function makeArrowImage(fill, stroke) {
+    const s = 36, c = document.createElement("canvas");
+    c.width = s; c.height = s;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, s, s);
+    ctx.beginPath();
+    ctx.moveTo(18, 5);
+    ctx.lineTo(30, 28);
+    ctx.lineTo(18, 22);
+    ctx.lineTo(6, 28);
+    ctx.closePath();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    const img = ctx.getImageData(0, 0, s, s);
+    return { width: s, height: s, data: new Uint8Array(img.data.buffer) };
+  }
+
+  function buildRiverArrows(gj) {
+    const major = [], detail = [];
+    const feats = gj?.features || [];
+    for (const f of feats) {
+      const g = f.geometry;
+      if (!g) continue;
+      const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+      const isMajor = (f.properties?.length_km || 0) >= 250;
+      const stepDetail = 3.5; // km
+      const stepMajor = isMajor ? 14 : 22; // km
+      let accDetail = stepDetail * 0.5, accMajor = stepMajor * 0.5;
+      for (const ln of lines) {
+        if (!ln || ln.length < 2) continue;
+        for (let i = 0; i < ln.length - 1; i++) {
+          const [x1, y1] = ln[i], [x2, y2] = ln[i + 1];
+          const segKm = distKm(y1, x1, y2, x2);
+          if (segKm < 0.05) continue;
+          const midLat = ((y1 + y2) / 2) * Math.PI / 180;
+          const bearing = (Math.atan2((x2 - x1) * Math.cos(midLat), y2 - y1) * 180 / Math.PI + 360) % 360;
+          let d = 0;
+          while (d + (stepDetail - accDetail) <= segKm) {
+            d += (stepDetail - accDetail);
+            const t = d / segKm;
+            const pt = { type: "Feature", properties: { bearing }, geometry: { type: "Point", coordinates: [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t] } };
+            detail.push(pt);
+            accDetail = 0;
+          }
+          accDetail += (segKm - d);
+
+          let dm = 0;
+          while (dm + (stepMajor - accMajor) <= segKm) {
+            dm += (stepMajor - accMajor);
+            const t = dm / segKm;
+            const pt = { type: "Feature", properties: { bearing }, geometry: { type: "Point", coordinates: [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t] } };
+            major.push(pt);
+            accMajor = 0;
+          }
+          accMajor += (segKm - dm);
+        }
+      }
+    }
+    return {
+      major: { type: "FeatureCollection", features: major },
+      detail: { type: "FeatureCollection", features: detail }
+    };
+  }
+
+  function applyRiverTheme() {
+    if (!map.getLayer("riversLine")) return;
+    if (isSat) {
+      map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
+      map.setPaintProperty("riversGlow", "line-opacity", 0.45);
+      map.setPaintProperty("riversLine", "line-color", "#38bdf8");
+      map.setLayoutProperty("riversArrowsMajor", "icon-image", "river-arrow-sat");
+      map.setLayoutProperty("riversArrowsDetail", "icon-image", "river-arrow-sat");
+    } else {
+      map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
+      map.setPaintProperty("riversGlow", "line-opacity", 0.32);
+      map.setPaintProperty("riversLine", "line-color", "#0284c7");
+      map.setLayoutProperty("riversArrowsMajor", "icon-image", "river-arrow-topo");
+      map.setLayoutProperty("riversArrowsDetail", "icon-image", "river-arrow-topo");
+    }
+  }
 
   function nearestEst(item) {
     if (!estates.length || item.lat == null) return null;
@@ -429,9 +524,74 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   }
 
   map.on("load", async () => {
+    map.addImage("river-arrow-topo", makeArrowImage("#0369a1", "#ffffff"), { pixelRatio: 2 });
+    map.addImage("river-arrow-sat", makeArrowImage("#e0f2fe", "#0c4a6e"), { pixelRatio: 2 });
+
     map.addSource("riversSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: "riversGlow", type: "line", source: "riversSrc", paint: { "line-color": "#38bdf8", "line-width": 4.5, "line-blur": 4, "line-opacity": 0.38 } });
-    map.addLayer({ id: "riversLine", type: "line", source: "riversSrc", paint: { "line-color": "#7dd3fc", "line-width": 1.6, "line-opacity": 0.9 } });
+    map.addSource("riverArrowsMajorSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addSource("riverArrowsDetailSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "riversGlow", type: "line", source: "riversSrc",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#38bdf8",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 5, 4.5, 10, 7.5, 13, 10],
+        "line-blur": 4,
+        "line-opacity": 0.32
+      }
+    });
+    map.addLayer({
+      id: "riversLine", type: "line", source: "riversSrc",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#0284c7",
+        "line-width": ["interpolate", ["linear"], ["zoom"],
+          5, ["case", [">=", ["coalesce", ["get", "length_km"], 0], 300], 2.5, 1.5],
+          10, ["case", [">=", ["coalesce", ["get", "length_km"], 0], 300], 4.2, 2.6],
+          13, ["case", [">=", ["coalesce", ["get", "length_km"], 0], 300], 5.6, 3.6]
+        ],
+        "line-opacity": 0.92
+      }
+    });
+    map.addLayer({
+      id: "riversArrowsMajor", type: "symbol", source: "riverArrowsMajorSrc",
+      maxzoom: 8.5,
+      layout: {
+        "icon-image": "river-arrow-topo",
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 5, 0.48, 8, 0.72],
+        "icon-rotate": ["get", "bearing"],
+        "icon-rotation-alignment": "map",
+        "icon-pitch-alignment": "map",
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true
+      },
+      paint: { "icon-opacity": 0.92 }
+    });
+    map.addLayer({
+      id: "riversArrowsDetail", type: "symbol", source: "riverArrowsDetailSrc",
+      minzoom: 8.5,
+      layout: {
+        "icon-image": "river-arrow-topo",
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 8.5, 0.72, 11, 0.9, 14, 1.05],
+        "icon-rotate": ["get", "bearing"],
+        "icon-rotation-alignment": "map",
+        "icon-pitch-alignment": "map",
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true
+      },
+      paint: { "icon-opacity": 0.96 }
+    });
+    map.on("click", "riversLine", ev => {
+      if (map.queryRenderedFeatures(ev.point, { layers: ["ridDots"] }).length) return;
+      const p = ev.features?.[0]?.properties;
+      if (!p) return;
+      new maplibregl.Popup({ offset: 8, maxWidth: "250px" })
+        .setLngLat(ev.lngLat)
+        .setHTML(`<b style="color:#0284c7">≈ ${esc(p.name || "แม่น้ำ")}</b><br>${p.length_km ? `ความยาว ${fmt(p.length_km, 0)} กม.` : ""}${p.n_prov ? ` · ผ่าน ${p.n_prov} จังหวัด` : ""}${p.provinces ? `<div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(p.provinces)}</div>` : ""}<div style="color:#0284c7;font-size:11px;margin-top:3px;font-weight:700">➤ ลูกศรแสดงทิศทางการไหลลงปลายน้ำ</div>`)
+        .addTo(map);
+    });
+    map.on("mouseenter", "riversLine", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "riversLine", () => { map.getCanvas().style.cursor = ""; });
 
     map.addSource("indSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
@@ -464,7 +624,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
         fetch("../data/rivers.geojson").then(r => r.json()).catch(() => null),
         fetch("../data/ieat_estates.geojson").then(r => r.json()).catch(() => null)
       ]);
-      if (rivGj) map.getSource("riversSrc").setData(rivGj);
+      if (rivGj) {
+        map.getSource("riversSrc").setData(rivGj);
+        const arrows = buildRiverArrows(rivGj);
+        map.getSource("riverArrowsMajorSrc").setData(arrows.major);
+        map.getSource("riverArrowsDetailSrc").setData(arrows.detail);
+      }
       if (indGj) {
         map.getSource("indSrc").setData(indGj);
         estates = (indGj.features || []).map(f => ({ name: f.properties.name || f.properties.Name || "นิคมฯ", lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
@@ -512,12 +677,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     map.setLayoutProperty("topo", "visibility", isSat ? "none" : "visible");
     map.setLayoutProperty("sat", "visibility", isSat ? "visible" : "none");
     map.setLayoutProperty("labels", "visibility", isSat ? "visible" : "none");
+    applyRiverTheme();
   });
   document.getElementById("btnRivers").addEventListener("click", ev => {
     showRivers = ev.currentTarget.classList.toggle("on");
     const v = showRivers ? "visible" : "none";
-    map.setLayoutProperty("riversGlow", "visibility", v);
-    map.setLayoutProperty("riversLine", "visibility", v);
+    ["riversGlow", "riversLine", "riversArrowsMajor", "riversArrowsDetail"].forEach(id => {
+      if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v);
+    });
   });
   document.getElementById("btnInd").addEventListener("click", ev => {
     showInd = ev.currentTarget.classList.toggle("on");
