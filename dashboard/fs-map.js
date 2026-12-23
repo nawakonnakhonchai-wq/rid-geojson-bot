@@ -1,6 +1,60 @@
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const stCol = st => (st && st.css ? `var(${st.css})` : (st && st.color) || "#2f80ed");
+  const CHEV_SVG = '<svg class="rfs-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+  function mountDropdown(slot, { label, options, value, alignRight, searchable, onChange }) {
+    if (!slot) return;
+    const cur = options.find(o => o.value === value) || options[0] || { value: "", label: "ทั้งหมด" };
+    const dd = document.createElement("div");
+    dd.className = "rfs-dd" + (alignRight ? " align-r" : "");
+    dd.innerHTML = `
+      <button type="button" class="rfs-dd-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="rfs-dd-txt"><span class="rfs-dd-lbl">${esc(label)}</span><span class="rfs-dd-val">${esc(cur.label)}</span></span>
+        ${CHEV_SVG}
+      </button>
+      <div class="rfs-dd-menu" role="listbox">
+        ${searchable ? `<input type="search" class="rfs-dd-q" placeholder="ค้นหา${esc(label)}…" autocomplete="off">` : ""}
+        <div class="rfs-dd-list"></div>
+      </div>`;
+    const btn = dd.querySelector(".rfs-dd-btn");
+    const listEl = dd.querySelector(".rfs-dd-list");
+    const qEl = dd.querySelector(".rfs-dd-q");
+
+    function fill(q = "") {
+      const term = q.trim().toLowerCase();
+      const filtered = term ? options.filter(o => o.label.toLowerCase().includes(term)) : options;
+      if (!filtered.length) { listEl.innerHTML = `<div class="rfs-dd-empty">ไม่พบรายการ</div>`; return; }
+      listEl.innerHTML = filtered.map(o =>
+        `<button type="button" class="rfs-dd-opt${o.value === value ? " on" : ""}" data-v="${esc(o.value)}">${esc(o.label)}</button>`
+      ).join("");
+      listEl.querySelectorAll(".rfs-dd-opt").forEach(b => b.addEventListener("click", ev => {
+        ev.stopPropagation();
+        dd.classList.remove("open");
+        btn.setAttribute("aria-expanded", "false");
+        onChange(b.dataset.v);
+      }));
+    }
+    fill();
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const wasOpen = dd.classList.contains("open");
+      document.querySelectorAll(".rfs-dd.open").forEach(x => { x.classList.remove("open"); x.querySelector(".rfs-dd-btn")?.setAttribute("aria-expanded", "false"); });
+      if (!wasOpen) {
+        dd.classList.add("open");
+        btn.setAttribute("aria-expanded", "true");
+        if (qEl) { qEl.value = ""; fill(""); setTimeout(() => qEl.focus(), 20); }
+      }
+    });
+    if (qEl) {
+      qEl.addEventListener("click", ev => ev.stopPropagation());
+      qEl.addEventListener("input", () => fill(qEl.value));
+    }
+    slot.replaceWith(dd);
+  }
+  const optsFromSelect = sel => sel ? [...sel.options].map(o => ({ value: o.value, label: o.textContent.trim() })) : [{ value: "", label: "ทั้งหมด" }];
+  document.addEventListener("click", () => document.querySelectorAll(".rfs-dd.open").forEach(x => { x.classList.remove("open"); x.querySelector(".rfs-dd-btn")?.setAttribute("aria-expanded", "false"); }));
+
   const FS = { mode: null, tab: "watch", collapsed: false }; // mode: null | "station" | "dam" | "rain"
   const MAP_IDS = { station: "map", dam: "damMap", rain: "rainMap" };
 
@@ -169,8 +223,8 @@
           <div><span>แนวโน้ม</span><b>${esc(s.trend || "–")}</b></div>
         </div>
         <div class="rfsl-filters">
-          <div class="rfsl-sel"><label>จังหวัด</label><select id="rfsProv">${provSel ? provSel.innerHTML : '<option value="">ทั้งประเทศ</option>'}</select></div>
-          <div class="rfsl-sel"><label>สถานะ</label><select id="rfsStat">${stSel ? stSel.innerHTML : '<option value="">ทุกสถานะ</option>'}</select></div>
+          <div id="rfsProvSlot"></div>
+          <div id="rfsStatSlot"></div>
         </div>
         <button type="button" class="rfsl-cta" id="rfsFocusSt">โฟกัสสถานี ${esc(s.code)} บนแผนที่</button>
         <div class="rfsl-tabs">
@@ -188,9 +242,14 @@
             </span>
           </button>`;
         }).join("")}</div>`;
-      const rp = left.querySelector("#rfsProv"), rs = left.querySelector("#rfsStat");
-      if (rp && provSel) { rp.value = provSel.value; rp.addEventListener("change", () => { provSel.value = rp.value; provSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
-      if (rs && stSel) { rs.value = stSel.value; rs.addEventListener("change", () => { stSel.value = rs.value; stSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      mountDropdown(left.querySelector("#rfsProvSlot"), {
+        label: "จังหวัด", options: optsFromSelect(provSel), value: provSel ? provSel.value : "", searchable: true,
+        onChange: v => { if (provSel) { provSel.value = v; provSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); } }
+      });
+      mountDropdown(left.querySelector("#rfsStatSlot"), {
+        label: "สถานะ", options: optsFromSelect(stSel), value: stSel ? stSel.value : "", alignRight: true,
+        onChange: v => { if (stSel) { stSel.value = v; stSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); } }
+      });
       left.querySelector("#rfsFocusSt")?.addEventListener("click", () => api.selectStation(s, { fly: true }));
       left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
       left.querySelectorAll("[data-stcode]").forEach(b => b.addEventListener("click", () => {
@@ -261,8 +320,8 @@
           <div><span>ระบายออก</span><b>${d.outflow == null ? "–" : api.fmt(d.outflow, 2)}</b></div>
         </div>
         <div class="rfsl-filters">
-          <div class="rfsl-sel"><label>ภูมิภาค</label><select id="rfsDReg">${regSel ? regSel.innerHTML : '<option value="">ทุกภาค</option>'}</select></div>
-          <div class="rfsl-sel"><label>ขนาดเขื่อน</label><select id="rfsDSize"><option value="">ทั้งหมด</option><option value="large"${D.size === "large" ? " selected" : ""}>ขนาดใหญ่</option><option value="medium"${D.size === "medium" ? " selected" : ""}>ขนาดกลาง</option></select></div>
+          <div id="rfsDRegSlot"></div>
+          <div id="rfsDSizeSlot"></div>
         </div>
         <button type="button" class="rfsl-cta" id="rfsFocusDam">โฟกัส ${esc(d.name)} บนแผนที่</button>
         <div class="rfsl-tabs">
@@ -280,9 +339,15 @@
             </span>
           </button>`;
         }).join("")}</div>`;
-      const rr = left.querySelector("#rfsDReg"), rz = left.querySelector("#rfsDSize");
-      if (rr && regSel) { rr.value = regSel.value; rr.addEventListener("change", () => { regSel.value = rr.value; regSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
-      if (rz) rz.addEventListener("change", () => { document.querySelector(`#dams [data-size="${rz.value}"]`)?.click(); setTimeout(renderFs, 60); });
+      mountDropdown(left.querySelector("#rfsDRegSlot"), {
+        label: "ภูมิภาค", options: optsFromSelect(regSel), value: regSel ? regSel.value : "",
+        onChange: v => { if (regSel) { regSel.value = v; regSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); } }
+      });
+      mountDropdown(left.querySelector("#rfsDSizeSlot"), {
+        label: "ขนาดเขื่อน", value: D.size || "", alignRight: true,
+        options: [{ value: "", label: "ทั้งหมด" }, { value: "large", label: "ขนาดใหญ่" }, { value: "medium", label: "ขนาดกลาง" }],
+        onChange: v => { document.querySelector(`#dams [data-size="${v}"]`)?.click(); setTimeout(renderFs, 60); }
+      });
       left.querySelector("#rfsFocusDam")?.addEventListener("click", () => api.selectDam(d, { fly: true }));
       left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
       left.querySelectorAll("[data-damid]").forEach(b => b.addEventListener("click", () => {
@@ -348,7 +413,7 @@
           <div><span>ลุ่มน้ำ</span><b>${esc(api.basinName(p.b))}</b></div>
         </div>
         <div class="rfsl-filters" style="grid-template-columns:1fr">
-          <div class="rfsl-sel"><label>กรองตามลุ่มน้ำ</label><select id="rfsRBasin">${basinSel ? basinSel.innerHTML : '<option value="">ทุกลุ่มน้ำ</option>'}</select></div>
+          <div id="rfsRBasinSlot"></div>
         </div>
         <button type="button" class="rfsl-cta" id="rfsFocusRain">โฟกัสสถานีวัดฝนนี้บนแผนที่</button>
         <div class="rfsl-tabs">
@@ -366,8 +431,10 @@
             </span>
           </button>`;
         }).join("")}</div>`;
-      const rb = left.querySelector("#rfsRBasin");
-      if (rb && basinSel) { rb.value = basinSel.value; rb.addEventListener("change", () => { basinSel.value = rb.value; basinSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); }); }
+      mountDropdown(left.querySelector("#rfsRBasinSlot"), {
+        label: "ลุ่มน้ำ", options: optsFromSelect(basinSel), value: basinSel ? basinSel.value : "", searchable: true,
+        onChange: v => { if (basinSel) { basinSel.value = v; basinSel.dispatchEvent(new Event("change")); setTimeout(renderFs, 60); } }
+      });
       left.querySelector("#rfsFocusRain")?.addEventListener("click", () => api.selectPt(p));
       left.querySelectorAll("[data-rfstab]").forEach(b => b.addEventListener("click", () => { FS.tab = b.dataset.rfstab; renderFs(); }));
       const shownArr = pool.length ? pool : pts.slice(0, 15);
