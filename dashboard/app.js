@@ -191,85 +191,98 @@
   }
   document.addEventListener("click", hideTip);
 
-  /* ---------- ชั้นเส้นทางแม่น้ำ + ลูกศรทิศทางการไหล ---------- */
-  const RIV = { data: null, arrows: null, on: store.get("rid-rivers") !== "0" };
-  function buildRiverArrows2D(gj) {
-    const major = [], detail = [];
+  /* ---------- ชั้นเส้นทางแม่น้ำ + ลูกศรทิศทางการไหล (เคลื่อนที่ตามน้ำ) ---------- */
+  const RIV = { data: null, tracks: null, on: store.get("rid-rivers") !== "0" };
+  function buildRiverTracks2D(gj) {
+    const tracks = [];
     for (const f of (gj?.features || [])) {
       const g = f.geometry;
       if (!g) continue;
       const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
       const isMajor = (f.properties?.length_km || 0) >= 250;
-      const stepD = 4.2, stepM = isMajor ? 16 : 26;
-      let accD = stepD * 0.5, accM = stepM * 0.5;
       for (const ln of lines) {
         if (!ln || ln.length < 2) continue;
-        for (let i = 0; i < ln.length - 1; i++) {
-          const [x1, y1] = ln[i], [x2, y2] = ln[i + 1];
-          const segKm = kmBetween({ lat: y1, lon: x1 }, { lat: y2, lon: x2 });
-          if (segKm < 0.05) continue;
-          const midLat = ((y1 + y2) / 2) * Math.PI / 180;
-          const ang = Math.atan2(-(y2 - y1), (x2 - x1) * Math.cos(midLat));
-          let d = 0;
-          while (d + (stepD - accD) <= segKm) {
-            d += (stepD - accD);
-            const t = d / segKm;
-            detail.push([y1 + (y2 - y1) * t, x1 + (x2 - x1) * t, ang]);
-            accD = 0;
+        const pts = [], cum = [0], angs = [];
+        let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180, total = 0;
+        for (let i = 0; i < ln.length; i++) {
+          const [lon, lat] = ln[i];
+          pts.push([lat, lon]);
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+          if (lon < minLon) minLon = lon;
+          if (lon > maxLon) maxLon = lon;
+          if (i > 0) {
+            const [pLat, pLon] = pts[i - 1];
+            const segKm = kmBetween({ lat: pLat, lon: pLon }, { lat, lon });
+            total += segKm;
+            cum.push(total);
+            const midLat = ((pLat + lat) / 2) * Math.PI / 180;
+            angs.push(Math.atan2(-(lat - pLat), (lon - pLon) * Math.cos(midLat)));
           }
-          accD += (segKm - d);
-          let dm = 0;
-          while (dm + (stepM - accM) <= segKm) {
-            dm += (stepM - accM);
-            const t = dm / segKm;
-            major.push([y1 + (y2 - y1) * t, x1 + (x2 - x1) * t, ang]);
-            accM = 0;
-          }
-          accM += (segKm - dm);
+        }
+        if (total >= 0.25) {
+          tracks.push({ isMajor, minLat, maxLat, minLon, maxLon, pts, cum, angs, total });
         }
       }
     }
-    return { major, detail };
+    return tracks;
   }
   const RiverArrowLayer = L.Layer.extend({
     onAdd(map) {
       this._map = map;
+      this._phase = 0;
+      this._lastTs = 0;
+      this._raf = 0;
       const c = this._canvas = L.DomUtil.create("canvas", "leaflet-layer leaflet-zoom-hide");
       c.style.pointerEvents = "none";
       c.style.position = "absolute";
       map.getPane("rivers").appendChild(c);
       map.on("moveend zoomend viewreset resize", this._draw, this);
+      this._tick = this._tick.bind(this);
       this._draw();
+      this._raf = requestAnimationFrame(this._tick);
     },
     onRemove(map) {
+      if (this._raf) cancelAnimationFrame(this._raf);
+      this._raf = 0;
       map.off("moveend zoomend viewreset resize", this._draw, this);
       if (this._canvas) this._canvas.remove();
       this._canvas = null;
     },
+    _tick(ts) {
+      if (!this._map || !this._canvas) return;
+      if (!document.hidden && ts - this._lastTs >= 42) {
+        this._lastTs = ts;
+        this._phase = (ts * 0.00028) % 1;
+        this._draw();
+      }
+      this._raf = requestAnimationFrame(this._tick);
+    },
     _draw() {
       const m = this._map, c = this._canvas;
-      if (!m || !c || !RIV.arrows) return;
+      if (!m || !c || !RIV.tracks) return;
       const sz = m.getSize();
       if (!sz.x || !sz.y) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const topLeft = m.containerPointToLayerPoint([0, 0]);
       L.DomUtil.setPosition(c, topLeft);
-      c.width = Math.round(sz.x * dpr);
-      c.height = Math.round(sz.y * dpr);
-      c.style.width = sz.x + "px";
-      c.style.height = sz.y + "px";
+      const cw = Math.round(sz.x * dpr), ch = Math.round(sz.y * dpr);
+      if (c.width !== cw || c.height !== ch) {
+        c.width = cw; c.height = ch;
+        c.style.width = sz.x + "px"; c.style.height = sz.y + "px";
+      }
       const ctx = c.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, sz.x, sz.y);
 
       const z = m.getZoom();
-      const pts = z >= 8 ? RIV.arrows.detail : RIV.arrows.major;
       const b = m.getBounds().pad(0.08);
+      const sLat = b.getSouth(), nLat = b.getNorth(), wLon = b.getWest(), eLon = b.getEast();
       const isDark = document.documentElement.dataset.theme === "dark";
       const fill = isDark ? "#bae6fd" : "#0369a1";
       const stroke = isDark ? "#0c4a6e" : "#ffffff";
       const r = z >= 11 ? 6.2 : z >= 8 ? 5.2 : 4.2;
-      const minDistSq = (z >= 10 ? 28 : 34) ** 2;
+      const minDistSq = (z >= 10 ? 26 : 32) ** 2;
       const placed = [];
 
       ctx.fillStyle = fill;
@@ -277,29 +290,49 @@
       ctx.lineWidth = 1.6;
       ctx.lineJoin = "round";
 
-      for (let i = 0; i < pts.length; i++) {
-        const [lat, lon, ang] = pts[i];
-        if (!b.contains([lat, lon])) continue;
-        const p = m.latLngToContainerPoint([lat, lon]);
-        let clash = false;
-        for (let j = placed.length - 1; j >= Math.max(0, placed.length - 40); j--) {
-          const dx = p.x - placed[j][0], dy = p.y - placed[j][1];
-          if (dx * dx + dy * dy < minDistSq) { clash = true; break; }
+      const tracks = RIV.tracks;
+      const phase = this._phase || 0;
+      for (let ti = 0; ti < tracks.length; ti++) {
+        const tr = tracks[ti];
+        if (tr.maxLat < sLat || tr.minLat > nLat || tr.maxLon < wLon || tr.minLon > eLon) continue;
+        const step = z >= 11 ? 2.6 : z >= 8 ? 4.8 : (tr.isMajor ? 16 : 26);
+        let d = phase * step;
+        if (d > tr.total) continue;
+        const { pts, cum, angs, total } = tr;
+        let idx = 0;
+        while (d <= total) {
+          while (idx < angs.length - 1 && cum[idx + 1] < d) idx++;
+          const segLen = cum[idx + 1] - cum[idx];
+          if (segLen > 1e-6) {
+            const frac = (d - cum[idx]) / segLen;
+            const lat = pts[idx][0] + (pts[idx + 1][0] - pts[idx][0]) * frac;
+            const lon = pts[idx][1] + (pts[idx + 1][1] - pts[idx][1]) * frac;
+            if (lat >= sLat && lat <= nLat && lon >= wLon && lon <= eLon) {
+              const p = m.latLngToContainerPoint([lat, lon]);
+              let clash = false;
+              for (let j = placed.length - 1; j >= Math.max(0, placed.length - 36); j--) {
+                const dx = p.x - placed[j][0], dy = p.y - placed[j][1];
+                if (dx * dx + dy * dy < minDistSq) { clash = true; break; }
+              }
+              if (!clash) {
+                placed.push([p.x, p.y]);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(angs[idx]);
+                ctx.beginPath();
+                ctx.moveTo(r, 0);
+                ctx.lineTo(-r * 0.78, -r * 0.68);
+                ctx.lineTo(-r * 0.34, 0);
+                ctx.lineTo(-r * 0.78, r * 0.68);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.fill();
+                ctx.restore();
+              }
+            }
+          }
+          d += step;
         }
-        if (clash) continue;
-        placed.push([p.x, p.y]);
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(ang);
-        ctx.beginPath();
-        ctx.moveTo(r, 0);
-        ctx.lineTo(-r * 0.78, -r * 0.68);
-        ctx.lineTo(-r * 0.34, 0);
-        ctx.lineTo(-r * 0.78, r * 0.68);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.fill();
-        ctx.restore();
       }
     }
   });
@@ -338,7 +371,7 @@
     try {
       const gj = await fetch("data/rivers.geojson" + bust).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
       RIV.data = gj;
-      RIV.arrows = buildRiverArrows2D(gj);
+      RIV.tracks = buildRiverTracks2D(gj);
       document.querySelectorAll("[data-rivers]").forEach(b => { b.hidden = false; b.classList.toggle("on", RIV.on); });
       maps.forEach(riverLayer);
       if (S.all.length) legend($("mapLegend"), [...ST, NA]);
