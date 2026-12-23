@@ -191,12 +191,123 @@
   }
   document.addEventListener("click", hideTip);
 
-  /* ---------- ชั้นเส้นทางแม่น้ำ ---------- */
-  const RIV = { data: null, on: store.get("rid-rivers") !== "0" };
+  /* ---------- ชั้นเส้นทางแม่น้ำ + ลูกศรทิศทางการไหล ---------- */
+  const RIV = { data: null, arrows: null, on: store.get("rid-rivers") !== "0" };
+  function buildRiverArrows2D(gj) {
+    const major = [], detail = [];
+    for (const f of (gj?.features || [])) {
+      const g = f.geometry;
+      if (!g) continue;
+      const lines = g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : [];
+      const isMajor = (f.properties?.length_km || 0) >= 250;
+      const stepD = 4.2, stepM = isMajor ? 16 : 26;
+      let accD = stepD * 0.5, accM = stepM * 0.5;
+      for (const ln of lines) {
+        if (!ln || ln.length < 2) continue;
+        for (let i = 0; i < ln.length - 1; i++) {
+          const [x1, y1] = ln[i], [x2, y2] = ln[i + 1];
+          const segKm = kmBetween({ lat: y1, lon: x1 }, { lat: y2, lon: x2 });
+          if (segKm < 0.05) continue;
+          const midLat = ((y1 + y2) / 2) * Math.PI / 180;
+          const ang = Math.atan2(-(y2 - y1), (x2 - x1) * Math.cos(midLat));
+          let d = 0;
+          while (d + (stepD - accD) <= segKm) {
+            d += (stepD - accD);
+            const t = d / segKm;
+            detail.push([y1 + (y2 - y1) * t, x1 + (x2 - x1) * t, ang]);
+            accD = 0;
+          }
+          accD += (segKm - d);
+          let dm = 0;
+          while (dm + (stepM - accM) <= segKm) {
+            dm += (stepM - accM);
+            const t = dm / segKm;
+            major.push([y1 + (y2 - y1) * t, x1 + (x2 - x1) * t, ang]);
+            accM = 0;
+          }
+          accM += (segKm - dm);
+        }
+      }
+    }
+    return { major, detail };
+  }
+  const RiverArrowLayer = L.Layer.extend({
+    onAdd(map) {
+      this._map = map;
+      const c = this._canvas = L.DomUtil.create("canvas", "leaflet-layer leaflet-zoom-hide");
+      c.style.pointerEvents = "none";
+      c.style.position = "absolute";
+      map.getPane("rivers").appendChild(c);
+      map.on("moveend zoomend viewreset resize", this._draw, this);
+      this._draw();
+    },
+    onRemove(map) {
+      map.off("moveend zoomend viewreset resize", this._draw, this);
+      if (this._canvas) this._canvas.remove();
+      this._canvas = null;
+    },
+    _draw() {
+      const m = this._map, c = this._canvas;
+      if (!m || !c || !RIV.arrows) return;
+      const sz = m.getSize();
+      if (!sz.x || !sz.y) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const topLeft = m.containerPointToLayerPoint([0, 0]);
+      L.DomUtil.setPosition(c, topLeft);
+      c.width = Math.round(sz.x * dpr);
+      c.height = Math.round(sz.y * dpr);
+      c.style.width = sz.x + "px";
+      c.style.height = sz.y + "px";
+      const ctx = c.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, sz.x, sz.y);
+
+      const z = m.getZoom();
+      const pts = z >= 8 ? RIV.arrows.detail : RIV.arrows.major;
+      const b = m.getBounds().pad(0.08);
+      const isDark = document.documentElement.dataset.theme === "dark";
+      const fill = isDark ? "#bae6fd" : "#0369a1";
+      const stroke = isDark ? "#0c4a6e" : "#ffffff";
+      const r = z >= 11 ? 6.2 : z >= 8 ? 5.2 : 4.2;
+      const minDistSq = (z >= 10 ? 28 : 34) ** 2;
+      const placed = [];
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = "round";
+
+      for (let i = 0; i < pts.length; i++) {
+        const [lat, lon, ang] = pts[i];
+        if (!b.contains([lat, lon])) continue;
+        const p = m.latLngToContainerPoint([lat, lon]);
+        let clash = false;
+        for (let j = placed.length - 1; j >= Math.max(0, placed.length - 40); j--) {
+          const dx = p.x - placed[j][0], dy = p.y - placed[j][1];
+          if (dx * dx + dy * dy < minDistSq) { clash = true; break; }
+        }
+        if (clash) continue;
+        placed.push([p.x, p.y]);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(-r * 0.78, -r * 0.68);
+        ctx.lineTo(-r * 0.34, 0);
+        ctx.lineTo(-r * 0.78, r * 0.68);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  });
   function riverLayer(m) {
     if (!RIV.data || !m) return;
     if (!m.getPane("rivers")) m.createPane("rivers").style.zIndex = 390;
     if (m._riv) m._riv.remove();
+    if (m._rivArrows) m._rivArrows.remove();
     const blue = cssVar("--river");
     const base = f => ({ color: blue, weight: (f.properties.length_km || 0) >= 300 ? 2.6 : 1.6, opacity: .8, lineCap: "round" });
     m._riv = L.geoJSON(RIV.data, {
@@ -211,18 +322,23 @@
         lyr.on("mouseout", () => lyr.setStyle(base(f)));
       },
     });
-    if (RIV.on) m._riv.addTo(m);
+    m._rivArrows = new RiverArrowLayer();
+    if (RIV.on) { m._riv.addTo(m); m._rivArrows.addTo(m); }
   }
   function setRivers(on) {
     RIV.on = on; store.set("rid-rivers", on ? "1" : "0");
     document.querySelectorAll("[data-rivers]").forEach(b => b.classList.toggle("on", on));
     document.querySelectorAll(".riv-key").forEach(k => { k.classList.toggle("off", !on); const r = k.querySelector(".lg-r"); if (r) r.textContent = on ? "แตะเพื่อปิด" : "แตะเพื่อเปิด"; });
-    maps.forEach(m => { if (m._riv) on ? m._riv.addTo(m) : m._riv.remove(); });
+    maps.forEach(m => {
+      if (m._riv) on ? m._riv.addTo(m) : m._riv.remove();
+      if (m._rivArrows) on ? m._rivArrows.addTo(m) : m._rivArrows.remove();
+    });
   }
   async function loadRivers(bust) {
     try {
       const gj = await fetch("data/rivers.geojson" + bust).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
       RIV.data = gj;
+      RIV.arrows = buildRiverArrows2D(gj);
       document.querySelectorAll("[data-rivers]").forEach(b => { b.hidden = false; b.classList.toggle("on", RIV.on); });
       maps.forEach(riverLayer);
       if (S.all.length) legend($("mapLegend"), [...ST, NA]);
