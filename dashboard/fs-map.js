@@ -438,5 +438,125 @@
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && FS.mode) closeFs();
   });
-  window.addEventListener("rid-fs-update", () => { if (FS.mode) renderFs(); });
+  window.addEventListener("rid-fs-update", () => { if (FS.mode) renderFs(); renderAllZoomLabels(); });
+
+  /* ===== Smart Zoom-In Mini Labels (Stations / Dams / Rain) ===== */
+  const lblLayers = { station: null, dam: null, rain: null };
+  const lblBound = new WeakSet();
+
+  function shortTxt(s, max = 18) {
+    const str = String(s || "").trim();
+    return str.length > max ? str.slice(0, max - 1) + "…" : str;
+  }
+
+  function renderZoomLabelsFor(kind, m, items, minZoom, buildFn) {
+    if (!m || typeof L === "undefined") return;
+    if (!lblBound.has(m)) {
+      lblBound.add(m);
+      m.on("zoomend moveend", () => renderAllZoomLabels());
+    }
+    if (!lblLayers[kind]) lblLayers[kind] = L.layerGroup().addTo(m);
+    const layer = lblLayers[kind];
+    layer.clearLayers();
+    if (m.getZoom() < minZoom || !items || !items.length) return;
+
+    const bounds = m.getBounds().pad(0.05);
+    const placed = [];
+    const maxLabels = m.getZoom() >= minZoom + 2 ? 40 : 22;
+
+    for (const item of items) {
+      if (placed.length >= maxLabels) break;
+      if (item.lat == null || item.lon == null) continue;
+      if (!bounds.contains([item.lat, item.lon])) continue;
+      const pt = m.latLngToContainerPoint([item.lat, item.lon]);
+      // Simple screen-space collision check so labels never overlap
+      if (placed.some(p => Math.abs(p.x - pt.x) < 138 && Math.abs(p.y - pt.y) < 26)) continue;
+      placed.push(pt);
+      const info = buildFn(item);
+      if (!info) continue;
+      const icon = L.divIcon({
+        className: "rfs-lbl-wrap",
+        iconSize: [0, 0],
+        html: `<div class="rfs-pin-lbl${info.sel ? " sel" : ""}"><i style="background:${info.col}"></i><b>${esc(info.name)}</b><span class="v" style="color:${info.col}">${esc(info.val)}</span>${info.sub ? `<span class="u">${esc(info.sub)}</span>` : ""}</div>`
+      });
+      const mk = L.marker([item.lat, item.lon], { icon, interactive: true, keyboard: false, zIndexOffset: info.sel ? 900 : 400 });
+      if (info.onClick) mk.on("click", info.onClick);
+      mk.addTo(layer);
+    }
+  }
+
+  function renderAllZoomLabels() {
+    const api = window.RID_FS;
+    if (api) {
+      const S = api.stations();
+      const sMap = api.stationMap();
+      if (sMap && S && S.list) {
+        const sSorted = [...S.list].sort((a, b) => {
+          if (S.sel && a.code === S.sel.code) return -1;
+          if (S.sel && b.code === S.sel.code) return 1;
+          return (b.pct ?? -1) - (a.pct ?? -1);
+        });
+        renderZoomLabelsFor("station", sMap, sSorted, 10, s => {
+          const st = api.wStatus(s.pct);
+          return {
+            sel: S.sel && s.code === S.sel.code,
+            col: stCol(st),
+            name: shortTxt(s.name || s.code, 18),
+            val: s.pct == null ? "–" : `${api.fmt(s.pct, 0)}%`,
+            sub: s.wl == null ? "" : `· ${api.fmt(s.wl, 2)} ม.`,
+            onClick: () => api.selectStation(s, { fly: false }),
+          };
+        });
+      }
+
+      const D = api.dams();
+      const dMap = api.damMap();
+      if (dMap && D && D.list) {
+        const dSorted = [...D.list].sort((a, b) => {
+          if (D.sel && a.id === D.sel.id) return -1;
+          if (D.sel && b.id === D.sel.id) return 1;
+          return (b.pct ?? -1) - (a.pct ?? -1);
+        });
+        renderZoomLabelsFor("dam", dMap, dSorted, 8.5, d => {
+          const st = api.dStatus(d.pct);
+          return {
+            sel: D.sel && d.id === D.sel.id,
+            col: stCol(st),
+            name: shortTxt(d.name, 18),
+            val: d.pct == null ? "–" : `${api.fmt(d.pct, 0)}%`,
+            sub: d.vol == null ? "" : `· ${api.fmt(d.vol, 0)} ล.`,
+            onClick: () => api.selectDam(d, { fly: false }),
+          };
+        });
+      }
+    }
+
+    const rapi = window.RID_RAIN_FS;
+    if (rapi) {
+      const R = rapi.state();
+      const rMap = rapi.map();
+      if (rMap && R && R.pts) {
+        const rSorted = R.pts.filter(p => rapi.inScope(p)).sort((a, b) => {
+          if (R.selPt && a === R.selPt) return -1;
+          if (R.selPt && b === R.selPt) return 1;
+          return (b.r ?? -1) - (a.r ?? -1);
+        });
+        renderZoomLabelsFor("rain", rMap, rSorted, 10, p => {
+          const lv = rapi.lvOf(p.r);
+          return {
+            sel: R.selPt && p === R.selPt,
+            col: rapi.col(lv),
+            name: shortTxt(p.n || "สถานีฝน", 16),
+            val: `${rapi.fmt(p.r)} มม.`,
+            sub: "",
+            onClick: () => rapi.selectPt(p),
+          };
+        });
+      }
+    }
+  }
+
+  // Initial hook once maps finish mounting
+  setTimeout(renderAllZoomLabels, 1200);
+  setTimeout(renderAllZoomLabels, 2800);
 })();
