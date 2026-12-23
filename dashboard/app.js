@@ -603,6 +603,7 @@
       const m = S.markers.get(s.code); if (m) setTimeout(() => m.openTooltip(), 650);
     }
     if (opts.top) $("overview").scrollIntoView({ behavior: "smooth" });
+    window.dispatchEvent(new CustomEvent("rid-fs-update"));
   }
 
   // นิคมที่ใกล้สถานีที่สุด (null ถ้ายังโหลดข้อมูลนิคมไม่เสร็จ)
@@ -1000,6 +1001,7 @@
       const m = D.markers.get(d.id); if (m) setTimeout(() => m.openTooltip(), 650);
     }
     if (opts.top) $("dams").scrollIntoView({ behavior: "smooth" });
+    window.dispatchEvent(new CustomEvent("rid-fs-update"));
   }
 
   function renderDamNow() {
@@ -1519,5 +1521,20 @@
     const b = "?t=" + Date.now();
     greet();
     await Promise.allSettled([loadStations(b, true), loadDams(b, true)]);
+    window.dispatchEvent(new CustomEvent("rid-fs-update"));
+  };
+  window.RID_FS = {
+    stationMap: () => S.map,
+    damMap: () => D.map,
+    stations: () => S,
+    dams: () => D,
+    wStatus: stStatus, dStatus, estOf, fmtKm, fmt,
+    selectStation, selectDam, showEstate,
+    applyStations, applyDams,
+    layerFlags: () => ({ rivers: !!RIV.on, ind: !!IND.on, flood: !!FLD.on }),
+    toggleRivers: () => { const b = document.querySelector("#mapcard [data-rivers]"); if (b) b.click(); window.dispatchEvent(new CustomEvent("rid-fs-update")); },
+    toggleInd: () => { const b = document.querySelector("#mapcard [data-ind]"); if (b) b.click(); window.dispatchEvent(new CustomEvent("rid-fs-update")); },
+    toggleFlood: () => { const b = document.querySelector("#mapcard [data-flood]"); if (b) b.click(); window.dispatchEvent(new CustomEvent("rid-fs-update")); },
+    focusTH: m => { if (m) m.fitBounds([[5.6, 97.4], [20.4, 105.6]]); },
   };
 })();
