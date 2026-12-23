@@ -22,7 +22,7 @@ body.rid-fs-on .card.rid-fs-host {
   z-index: 2100 !important; border-radius: 0 !important; margin: 0 !important;
   padding: 0 !important; border: 0 !important; box-shadow: none !important;
   transform: none !important; opacity: 1 !important; overflow: hidden !important;
-  background: var(--bg, #0d1117) !important;
+  background: var(--app) !important;
 }
 body.rid-fs-on .card.rid-fs-host > .card-head,
 body.rid-fs-on .card.rid-fs-host > .fld-note,
@@ -49,7 +49,7 @@ body.rid-fs-on .rfs-top { display: flex; }
 
 .rfs-tabs {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
-  background: var(--bg, #0d1117); border: 1px solid var(--line, rgba(148,163,184,.22));
+  background: var(--tile); border: 1px solid var(--line);
 }
 .rfs-tabs button {
   border: 0; background: none; color: var(--muted, #94a3b8); cursor: pointer;
@@ -104,8 +104,8 @@ body.rid-fs-on .rfs-layer { display: block; }
 .rfsl-sub { font-size: 12px; color: var(--muted, #94a3b8); margin-top: 2px; }
 .rfsl-specs {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
-  padding: 9px 10px; border-radius: 12px; background: var(--bg, #0d1117);
-  border: 1px solid var(--line, rgba(148,163,184,.18)); font-size: 11.5px;
+  padding: 9px 10px; border-radius: 12px; background: var(--tile);
+  border: 1px solid var(--line); font-size: 11.5px;
 }
 .rfsl-specs span { display: block; font-size: 10.5px; color: var(--muted, #94a3b8); }
 .rfsl-specs b { color: var(--text, #f8fafc); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -113,7 +113,7 @@ body.rid-fs-on .rfs-layer { display: block; }
 .rfsl-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rfsl-sel {
   display: flex; flex-direction: column; gap: 1px; padding: 6px 10px;
-  border-radius: 10px; border: 1px solid var(--line, rgba(148,163,184,.22)); background: var(--bg, #0d1117);
+  border-radius: 10px; border: 1px solid var(--line); background: var(--tile);
 }
 .rfsl-sel label { font-size: 10.5px; color: var(--muted, #94a3b8); }
 .rfsl-sel select {
@@ -129,7 +129,7 @@ body.rid-fs-on .rfs-layer { display: block; }
 .rfsl-cta:hover { filter: brightness(1.06); }
 .rfsl-tabs {
   display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px;
-  background: var(--bg, #0d1117); border: 1px solid var(--line, rgba(148,163,184,.18));
+  background: var(--tile); border: 1px solid var(--line);
 }
 .rfsl-tabs button {
   border: 0; background: none; padding: 5px 6px; border-radius: 8px; cursor: pointer;
@@ -144,13 +144,13 @@ body.rid-fs-on .rfs-layer { display: block; }
 }
 .rfsl-num {
   width: 22px; height: 22px; border-radius: 50%; margin-top: 4px;
-  background: var(--bg, #0d1117); border: 1.5px solid var(--line, rgba(148,163,184,.3));
+  background: var(--tile); border: 1.5px solid var(--line);
   font-size: 10.5px; font-weight: 800; color: var(--muted, #94a3b8); display: grid; place-items: center;
 }
 .rfsl-item.sel .rfsl-num { background: #2f80ed; border-color: #2f80ed; color: #fff; }
 .rfsl-box {
-  padding: 8px 10px; border-radius: 12px; background: var(--bg, #0d1117);
-  border: 1px solid var(--line, rgba(148,163,184,.18));
+  padding: 8px 10px; border-radius: 12px; background: var(--tile);
+  border: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 2px; transition: border-color .14s;
 }
 .rfsl-item:hover .rfsl-box { border-color: #2f80ed; }
@@ -222,7 +222,7 @@ body.rid-fs-on .rfs-layer { display: block; }
   height: 28px; padding: 0 9px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 700;
   white-space: nowrap; transition: background .14s, color .14s;
 }
-.rfs-bar button:hover { background: var(--bg, #0d1117); color: var(--text, #f8fafc); }
+.rfs-bar button:hover { background: var(--tile); color: var(--text); }
 .rfs-bar button.on { background: #2f80ed; color: #ffffff; }
 .rfs-zval { font-size: 11.5px; font-weight: 700; color: var(--muted, #94a3b8); min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
 .rfs-sep { width: 1px; height: 16px; background: var(--line, rgba(148,163,184,.25)); margin: 0 2px; }
