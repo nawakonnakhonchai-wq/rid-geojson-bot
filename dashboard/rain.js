@@ -422,5 +422,19 @@
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth === lastW || !R.meta) return; lastW = innerWidth; renderBasins(); renderHist(); }, 200); });
 
   window.ridRefreshRain = () => load(true);
-  load().catch(err => { console.error(err); $("rainKpis").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลฝนไม่สำเร็จ")); });
+  window.RID_RAIN_FS = {
+    state: () => R,
+    map: () => R.map,
+    inScope, basinName, lvOf, col, fmt,
+    setBasin: v => { setBasin(v); window.dispatchEvent(new CustomEvent("rid-fs-update")); },
+    toggleInd: () => { $("rainIndBtn")?.click(); window.dispatchEvent(new CustomEvent("rid-fs-update")); },
+    selectPt: p => {
+      if (!p || !R.map) return;
+      R.selPt = p;
+      R.map.flyTo([p.lat, p.lon], Math.max(R.map.getZoom(), 9.5), { duration: .6 });
+      window.dispatchEvent(new CustomEvent("rid-fs-update"));
+    },
+    focusTH: () => { if (R.map) R.map.fitBounds(TH_BOUNDS); },
+  };
+  load().then(() => window.dispatchEvent(new CustomEvent("rid-fs-update"))).catch(err => { console.error(err); $("rainKpis").replaceChildren(el("div", { class: "msg" }, "โหลดข้อมูลฝนไม่สำเร็จ")); });
 })();
