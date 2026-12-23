@@ -181,10 +181,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       try { t = localStorage.getItem("rid-theme") || "dark"; } catch (e2) {}
     }
     document.documentElement.dataset.theme = t;
+    if (window.__ridSync3dMapTheme) window.__ridSync3dMapTheme();
   }
   syncTheme();
   window.addEventListener("storage", syncTheme);
-  window.addEventListener("message", ev => { if (ev.data && ev.data.ridTheme) document.documentElement.dataset.theme = ev.data.ridTheme; });
+  window.addEventListener("message", ev => {
+    if (ev.data && ev.data.ridTheme) {
+      document.documentElement.dataset.theme = ev.data.ridTheme;
+      if (window.__ridSync3dMapTheme) window.__ridSync3dMapTheme();
+    }
+  });
 })();
 </script>
 </head>
@@ -274,7 +280,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
           type: "raster",
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],
           tileSize: 256, maxzoom: 17,
-          attribution: "Tiles &copy; Esri | 3D Terrain: AWS DEM | Data: RID & IEAT"
+          attribution: "Tiles &copy; Esri | 3D Terrain: AWS DEM | Data: RID &amp; IEAT"
+        },
+        esriDarkBase: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256, maxzoom: 16
+        },
+        esriDarkRef: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256, maxzoom: 16
         },
         esriSat: {
           type: "raster",
@@ -294,6 +310,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       },
       layers: [
         { id: "topo", type: "raster", source: "esriTopo" },
+        { id: "darkBase", type: "raster", source: "esriDarkBase", layout: { visibility: "none" } },
         { id: "sat", type: "raster", source: "esriSat", layout: { visibility: "none" } },
         {
           id: "hillshade", type: "hillshade", source: "terrainDem",
@@ -304,6 +321,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
             "hillshade-accent-color": "#334155"
           }
         },
+        { id: "darkLabels", type: "raster", source: "esriDarkRef", layout: { visibility: "none" }, paint: { "raster-opacity": 0.88 } },
         { id: "labels", type: "raster", source: "esriLabels", layout: { visibility: "none" }, paint: { "raster-opacity": 0.8 } }
       ],
       terrain: { source: "terrainDem", exaggeration: 2.0 },
@@ -428,20 +446,45 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     arrowRaf = requestAnimationFrame(tickArrows3D);
   }
 
-  function applyRiverTheme() {
-    if (!map.getLayer("riversLine")) return;
-    if (isSat) {
-      map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
-      map.setPaintProperty("riversGlow", "line-opacity", 0.45);
-      map.setPaintProperty("riversLine", "line-color", "#38bdf8");
-      map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-sat");
-    } else {
-      map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
-      map.setPaintProperty("riversGlow", "line-opacity", 0.32);
-      map.setPaintProperty("riversLine", "line-color", "#0284c7");
-      map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-topo");
+  function applyMapTheme() {
+    if (!map.getLayer("topo")) return;
+    const isDark = document.documentElement.dataset.theme === "dark";
+    const useDarkStyle = isSat || isDark;
+    map.setLayoutProperty("topo", "visibility", !isSat && !isDark ? "visible" : "none");
+    map.setLayoutProperty("darkBase", "visibility", !isSat && isDark ? "visible" : "none");
+    map.setLayoutProperty("darkLabels", "visibility", !isSat && isDark ? "visible" : "none");
+    map.setLayoutProperty("sat", "visibility", isSat ? "visible" : "none");
+    map.setLayoutProperty("labels", "visibility", isSat ? "visible" : "none");
+
+    if (map.getLayer("hillshade")) {
+      if (!isSat && isDark) {
+        map.setPaintProperty("hillshade", "hillshade-exaggeration", 0.58);
+        map.setPaintProperty("hillshade", "hillshade-shadow-color", "#020617");
+        map.setPaintProperty("hillshade", "hillshade-highlight-color", "#475569");
+        map.setPaintProperty("hillshade", "hillshade-accent-color", "#0f172a");
+      } else {
+        map.setPaintProperty("hillshade", "hillshade-exaggeration", 0.55);
+        map.setPaintProperty("hillshade", "hillshade-shadow-color", "#1e293b");
+        map.setPaintProperty("hillshade", "hillshade-highlight-color", "#ffffff");
+        map.setPaintProperty("hillshade", "hillshade-accent-color", "#334155");
+      }
+    }
+
+    if (map.getLayer("riversLine")) {
+      if (useDarkStyle) {
+        map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
+        map.setPaintProperty("riversGlow", "line-opacity", 0.48);
+        map.setPaintProperty("riversLine", "line-color", "#38bdf8");
+        map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-sat");
+      } else {
+        map.setPaintProperty("riversGlow", "line-color", "#38bdf8");
+        map.setPaintProperty("riversGlow", "line-opacity", 0.32);
+        map.setPaintProperty("riversLine", "line-color", "#0284c7");
+        map.setLayoutProperty("riversArrows", "icon-image", "river-arrow-topo");
+      }
     }
   }
+  window.__ridSync3dMapTheme = applyMapTheme;
 
   function nearestEst(item) {
     if (!estates.length || item.lat == null) return null;
@@ -611,6 +654,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     });
     map.on("mouseenter", "riversLine", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "riversLine", () => { map.getCanvas().style.cursor = ""; });
+    applyMapTheme();
 
     map.addSource("indSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
@@ -693,10 +737,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   });
   document.getElementById("btnBase").addEventListener("click", ev => {
     isSat = ev.currentTarget.classList.toggle("on");
-    map.setLayoutProperty("topo", "visibility", isSat ? "none" : "visible");
-    map.setLayoutProperty("sat", "visibility", isSat ? "visible" : "none");
-    map.setLayoutProperty("labels", "visibility", isSat ? "visible" : "none");
-    applyRiverTheme();
+    applyMapTheme();
   });
   document.getElementById("btnRivers").addEventListener("click", ev => {
     showRivers = ev.currentTarget.classList.toggle("on");
