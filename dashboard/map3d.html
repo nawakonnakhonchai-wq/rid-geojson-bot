@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIDWater 3D Relief Map Demo — สถานการณ์น้ำ 3 มิติ</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #070b12; color: #f1f5f9; font-family: "Sarabun", "Inter", system-ui, sans-serif; }
+.shell { display: grid; grid-template-columns: 280px 308px minmax(0, 1fr); height: 100vh; width: 100vw; }
+
+/* Col 1: Left List */
+.col-list {
+  background: #0b0f17; border-right: 1px solid rgba(148,163,184,.14);
+  display: flex; flex-direction: column; padding: 14px 12px; gap: 10px; min-height: 0;
+}
+.brand { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 4px; }
+.brand-l { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 800; }
+.brand-ic {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; font-size: 14px;
+  box-shadow: 0 0 16px rgba(56,189,248,.35);
+}
+.demo-tag {
+  font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: rgba(56,189,248,.14); color: #38bdf8; border: 1px solid rgba(56,189,248,.3);
+}
+.mode-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px;
+  background: #131a26; border: 1px solid rgba(148,163,184,.15);
+}
+.mode-tabs button {
+  border: 0; background: none; color: #94a3b8; padding: 6px; border-radius: 8px;
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.mode-tabs button.on { background: #2563eb; color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,.4); }
+
+.qbox {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px;
+  border-radius: 10px; background: #131a26; border: 1px solid rgba(148,163,184,.16);
+}
+.qbox input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: #f1f5f9; font: inherit; font-size: 13px; }
+.qbox input::placeholder { color: #64748b; }
+.ev-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; scrollbar-width: thin; }
+.ev-card {
+  width: 100%; text-align: left; cursor: pointer; font: inherit;
+  padding: 10px 11px; border-radius: 12px; background: #111722; border: 1px solid rgba(148,163,184,.12);
+  color: #e2e8f0; display: flex; flex-direction: column; gap: 5px; transition: border-color .15s, background .15s;
+}
+.ev-card:hover { border-color: rgba(56,189,248,.4); background: #151d2c; }
+.ev-card.on { border-color: #38bdf8; background: linear-gradient(135deg, rgba(56,189,248,.14), rgba(15,23,42,.95)); box-shadow: 0 0 0 1px rgba(56,189,248,.25); }
+.ev-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ev-mag { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ev-st { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.ev-loc { font-size: 13px; font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-route { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #94a3b8; gap: 6px; }
+.ev-dots { flex: 1; height: 1px; border-top: 1px dashed rgba(148,163,184,.35); }
+
+/* Col 2: Dark-Glass Telemetry Panel */
+.col-detail {
+  background: linear-gradient(180deg, #0f1724 0%, #090e17 100%);
+  border-right: 1px solid rgba(148,163,184,.15);
+  display: flex; flex-direction: column; padding: 18px 16px; gap: 13px; overflow-y: auto;
+}
+.dt-kicker { text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: #38bdf8; text-transform: uppercase; }
+.dt-code { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: -.02em; color: #ffffff; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dt-badge-row { display: flex; justify-content: center; }
+.dt-pill { font-size: 11.5px; font-weight: 700; padding: 3px 11px; border-radius: 999px; }
+.dt-center-badge { text-align: center; }
+.dt-center-badge .loc { font-size: 16px; font-weight: 800; color: #fff; line-height: 1.3; }
+.dt-center-badge .sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.dt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dt-box { padding: 10px 11px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(148,163,184,.12); }
+.dt-box span { display: block; font-size: 10.5px; color: #94a3b8; }
+.dt-box b { display: block; font-size: 13.5px; font-weight: 700; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.dt-route-card {
+  padding: 12px 13px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(148,163,184,.14);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.dt-rh { display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+.dt-rh b { color: #38bdf8; }
+.dt-bar { height: 7px; border-radius: 999px; background: rgba(148,163,184,.2); overflow: hidden; }
+.dt-bar i { display: block; height: 100%; border-radius: 999px; }
+.dt-ends { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #f1f5f9; }
+.dt-cta {
+  height: 40px; border-radius: 11px; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff;
+  box-shadow: 0 6px 20px rgba(14,165,233,.32); transition: filter .15s;
+}
+.dt-cta:hover { filter: brightness(1.08); }
+.dt-note {
+  margin-top: auto; padding: 10px 12px; border-radius: 12px;
+  background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.18);
+  font-size: 11.5px; color: #94a3b8; line-height: 1.45;
+}
+.dt-note b { color: #e2e8f0; }
+
+/* Col 3: 3D Relief Satellite Map */
+.map-stage { position: relative; min-width: 0; height: 100%; background: #061322; overflow: hidden; }
+#map3d { position: absolute; inset: 0; }
+#map3d canvas { filter: contrast(1.12) saturate(1.22) brightness(0.96); }
+
+.ctrl-tr { position: absolute; top: 14px; right: 14px; z-index: 10; display: flex; gap: 7px; flex-wrap: wrap; }
+.ctrl-br { position: absolute; bottom: 26px; right: 14px; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
+.gbtn {
+  height: 35px; padding: 0 11px; border-radius: 10px;
+  background: rgba(11, 15, 23, .84); backdrop-filter: blur(10px);
+  border: 1px solid rgba(148,163,184,.24); color: #f1f5f9;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35); transition: background .15s, border-color .15s;
+}
+.gbtn:hover { background: rgba(30, 41, 59, .95); border-color: #38bdf8; }
+.gbtn.on { background: #0ea5e9; border-color: #38bdf8; color: #fff; }
+.gbtn.sq { width: 35px; padding: 0; font-size: 15px; }
+
+.map-hud {
+  position: absolute; top: 14px; left: 14px; z-index: 10;
+  padding: 7px 12px; border-radius: 12px;
+  background: rgba(11, 15, 23, .82); backdrop-filter: blur(10px);
+  border: 1px solid rgba(148,163,184,.2); font-size: 12px; color: #cbd5e1;
+  display: flex; align-items: center; gap: 8px; pointer-events: none;
+}
+.map-hud b { color: #38bdf8; }
+
+.pulse-pin { position: relative; width: 20px; height: 20px; cursor: pointer; }
+.pulse-pin::before {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%;
+  background: rgba(56,189,248,.42); animation: glowP 2s ease-out infinite;
+}
+.pulse-pin i {
+  position: absolute; inset: 3px; border-radius: 50%;
+  background: var(--pc, #4ade80); border: 2.5px solid #ffffff;
+  box-shadow: 0 0 14px var(--pc, #4ade80), 0 0 26px rgba(56,189,248,.65); display: block;
+}
+@keyframes glowP { 0% { transform: scale(.65); opacity: .95; } 80% { transform: scale(1.9); opacity: 0; } 100% { opacity: 0; } }
+.est-pin {
+  width: 12px; height: 12px; transform: rotate(45deg);
+  background: #a855f7; border: 2px solid #ffffff; border-radius: 2px;
+  box-shadow: 0 0 12px rgba(168,85,247,.9);
+}
+
+.maplibregl-ctrl-attrib { background: rgba(11,15,23,.72) !important; color: #94a3b8 !important; font-size: 10px !important; }
+.maplibregl-ctrl-attrib a { color: #cbd5e1 !important; }
+@media (max-width: 980px) {
+  .shell { grid-template-columns: 1fr; }
+  .col-list, .col-detail { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="col-list">
+    <div class="brand">
+      <div class="brand-l"><span class="brand-ic">💧</span>RIDWater 3D</div>
+      <span class="demo-tag">3D LIVE</span>
+    </div>
+    <div class="mode-tabs">
+      <button type="button" data-mode="station" class="on">สถานีวัดน้ำ</button>
+      <button type="button" data-mode="dam">เขื่อน/อ่างฯ</button>
+    </div>
+    <div class="qbox">
+      <span style="color:#64748b">🔍</span>
+      <input id="qIn" type="search" placeholder="ค้นหาสถานี / เขื่อน / จังหวัด…">
+    </div>
+    <div class="ev-list" id="evList"><div style="color:#64748b;padding:20px;text-align:center;font-size:13px">กำลังโหลดข้อมูล RID จริง…</div></div>
+  </aside>
+
+  <aside class="col-detail" id="detailCol">
+    <div class="dt-kicker">RIDWATER 3D TELEMETRY</div>
+    <div class="dt-code">กำลังโหลด…</div>
+  </aside>
+
+  <main class="map-stage">
+    <div id="map3d"></div>
+    <div class="map-hud">
+      <span>🏔️ <b>3D Watershed</b> (Esri Imagery + AWS DEM + แม่น้ำ)</span>
+      <span>·</span>
+      <span>คลิกขวาค้างเพื่อหมุน/เอียง 3 มิติ</span>
+    </div>
+    <div class="ctrl-tr">
+      <button type="button" class="gbtn on" id="btnRivers">≈ แม่น้ำ</button>
+      <button type="button" class="gbtn on" id="btnInd">◇ นิคมฯ</button>
+      <button type="button" class="gbtn on" id="btn3d">3D มุมเอียง</button>
+      <button type="button" class="gbtn" id="btnOrbit">⟳ หมุนมุมกล้อง</button>
+      <button type="button" class="gbtn" id="btnReset">โฟกัสไทย</button>
+    </div>
+    <div class="ctrl-br">
+      <button type="button" class="gbtn sq" id="zIn" title="ซูมเข้า">+</button>
+      <button type="button" class="gbtn sq" id="zOut" title="ซูมออก">−</button>
+      <button type="button" class="gbtn sq" id="tiltUp" title="เอียงมุม 3D">◩</button>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(() => {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const fmt = (v, d = 1) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("th-TH", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const distKm = (a, b, c, d) => {
+    const R = 6371, rad = Math.PI / 180, dLa = (c - a) * rad, dLo = (d - b) * rad;
+    const h = Math.sin(dLa/2)**2 + Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dLo/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  const stMeta = (p, isDam) => {
+    if (p == null || isNaN(p)) return { label: "ไม่มีข้อมูล", col: "#64748b", bg: "rgba(100,116,139,.2)" };
+    if (p > 100) return { label: isDam ? "เกินเก็บกัก" : "ล้นตลิ่ง", col: "#f43f5e", bg: "rgba(244,63,94,.2)" };
+    if (p > (isDam ? 80 : 70)) return { label: "น้ำมาก", col: "#f59e0b", bg: "rgba(245,158,11,.2)" };
+    if (p > 30) return { label: "ปกติ", col: "#38bdf8", bg: "rgba(56,189,248,.18)" };
+    return { label: "น้ำน้อย", col: "#22c55e", bg: "rgba(34,197,94,.18)" };
+  };
+  function curvedArc(lon1, lat1, lon2, lat2, steps = 40) {
+    const midLon = (lon1 + lon2) / 2, midLat = (lat1 + lat2) / 2;
+    const dx = lon2 - lon1, dy = lat2 - lat1;
+    const cx = midLon - dy * 0.2, cy = midLat + dx * 0.2;
+    const coords = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      coords.push([u*u*lon1 + 2*u*t*cx + t*t*lon2, u*u*lat1 + 2*u*t*cy + t*t*lat2]);
+    }
+    return { type: "Feature", geometry: { type: "LineString", coordinates: coords } };
+  }
+
+  const map = new maplibregl.Map({
+    container: "map3d",
+    center: [100.5, 15.2],
+    zoom: 6.0,
+    pitch: 55,
+    bearing: -12,
+    maxPitch: 75,
+    maxBounds: [[88, 2], [114, 26]],
+    antialias: true,
+    style: {
+      version: 8,
+      sources: {
+        esriSat: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256, maxzoom: 17,
+          attribution: "Tiles &copy; Esri | 3D Terrain: AWS DEM | Data: RID & IEAT"
+        },
+        esriLabels: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256, maxzoom: 17
+        },
+        terrainDem: {
+          type: "raster-dem",
+          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+          tileSize: 256, encoding: "terrarium", maxzoom: 14
+        }
+      },
+      layers: [
+        { id: "sat", type: "raster", source: "esriSat" },
+        {
+          id: "hillshade", type: "hillshade", source: "terrainDem",
+          paint: {
+            "hillshade-exaggeration": 0.65,
+            "hillshade-shadow-color": "#040b18",
+            "hillshade-highlight-color": "#e0f2fe",
+            "hillshade-accent-color": "#0c4a6e"
+          }
+        },
+        { id: "labels", type: "raster", source: "esriLabels", paint: { "raster-opacity": 0.68 } }
+      ],
+      terrain: { source: "terrainDem", exaggeration: 2.3 },
+      sky: {
+        "sky-color": "#061529",
+        "sky-horizon-blend": 0.45,
+        "horizon-color": "#0c2d4d",
+        "horizon-fog-blend": 0.65,
+        "fog-color": "#081c33",
+        "fog-ground-blend": 0.4
+      }
+    }
+  });
+
+  let mode = "station", stations = [], dams = [], estates = [], sel = null;
+  let orbiting = false, orbitRaf = 0, showRivers = true, showInd = true;
+  let selMarker = null, estMarker = null;
+
+  function nearestEst(item) {
+    if (!estates.length || item.lat == null) return null;
+    return estates.reduce((best, x) => {
+      const d = distKm(item.lat, item.lon, x.lat, x.lon);
+      return !best || d < best.d ? { ...x, d } : best;
+    }, null);
+  }
+
+  function currentItems() { return mode === "station" ? stations : dams; }
+
+  function renderList(q = "") {
+    const term = q.trim().toLowerCase();
+    const arr = currentItems().filter(x => !term || x.name.toLowerCase().includes(term) || (x.prov || x.region || "").toLowerCase().includes(term) || (x.code || "").toLowerCase().includes(term)).slice(0, 35);
+    const box = document.getElementById("evList");
+    box.innerHTML = arr.map(x => {
+      const m = stMeta(x.pct, mode === "dam");
+      const active = sel && sel.uid === x.uid;
+      return `<button type="button" class="ev-card${active ? " on" : ""}" data-uid="${esc(x.uid)}">
+        <div class="ev-top">
+          <span class="ev-mag" style="color:${m.col}">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</span>
+          <span class="ev-st" style="background:${m.bg};color:${m.col}">${m.label}</span>
+        </div>
+        <div class="ev-loc">${esc(x.code ? x.code + " " + x.name : x.name)}</div>
+        <div class="ev-route"><span>${esc(x.prov ? "จ." + x.prov : (x.region || ""))}</span><span class="ev-dots"></span><span>${mode === "station" ? (x.wl != null ? fmt(x.wl, 2) + " ม." : "–") : (x.vol != null ? fmt(x.vol, 0) + " ล." : "–")}</span></div>
+      </button>`;
+    }).join("");
+    box.querySelectorAll(".ev-card").forEach(b => b.addEventListener("click", () => {
+      const f = currentItems().find(x => x.uid === b.dataset.uid);
+      if (f) selectItem(f, true);
+    }));
+  }
+
+  function selectItem(x, fly = true) {
+    if (!x) return;
+    sel = x;
+    renderList(document.getElementById("qIn").value);
+    const m = stMeta(x.pct, mode === "dam");
+    const n = nearestEst(x);
+    const pctBar = Math.max(4, Math.min(100, x.pct || 0));
+    const specsHtml = mode === "station" ? `
+      <div class="dt-box"><span>ระดับน้ำปัจจุบัน</span><b>${x.wl == null ? "–" : fmt(x.wl, 2) + " ม.รทก."}</b></div>
+      <div class="dt-box"><span>ห่างตลิ่ง</span><b>${x.diff == null ? "–" : fmt(x.diff, 2) + " ม."}</b></div>
+      <div class="dt-box"><span>แนวโน้ม</span><b>${esc(x.trend || "–")}</b></div>
+      <div class="dt-box"><span>ลุ่มน้ำ</span><b>${esc(x.basin || "–")}</b></div>
+    ` : `
+      <div class="dt-box"><span>ปริมาตรน้ำ</span><b>${x.vol == null ? "–" : fmt(x.vol, 0) + " ล้าน ลบ.ม."}</b></div>
+      <div class="dt-box"><span>ความจุเก็บกัก</span><b>${x.cap == null ? "–" : fmt(x.cap, 0) + " ล้าน ลบ.ม."}</b></div>
+      <div class="dt-box"><span>น้ำไหลเข้า</span><b>${x.inflow == null ? "–" : fmt(x.inflow, 2)}</b></div>
+      <div class="dt-box"><span>น้ำระบายออก</span><b>${x.outflow == null ? "–" : fmt(x.outflow, 2)}</b></div>
+    `;
+    document.getElementById("detailCol").innerHTML = `
+      <div class="dt-kicker">${mode === "station" ? "RID WATER STATION · 3D" : "RID DAM & RESERVOIR · 3D"}</div>
+      <div class="dt-code" style="color:${m.col}">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</div>
+      <div class="dt-badge-row"><span class="dt-pill" style="background:${m.bg};color:${m.col}">${m.label}</span></div>
+      <div class="dt-center-badge">
+        <div class="loc">${esc(x.code ? x.code + " " + x.name : x.name)}</div>
+        <div class="sub">${esc(mode === "station" ? [x.river, x.prov && "จ." + x.prov].filter(Boolean).join(" · ") : `${x.region || ""} · ${x.large ? "เขื่อนขนาดใหญ่" : "อ่างขนาดกลาง"}`)}</div>
+      </div>
+      <div class="dt-pair">${specsHtml}</div>
+      <div class="dt-route-card">
+        <div class="dt-rh"><span>${mode === "station" ? "% ระดับน้ำเทียบตลิ่ง" : "% ปริมาณน้ำเทียบเก็บกักปกติ"}</span><b>${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</b></div>
+        <div class="dt-bar"><i style="width:${pctBar}%;background:${m.col}"></i></div>
+        ${n ? `<div class="dt-ends"><span>นิคมฯ ใกล้สุด</span><span style="color:#c084fc">${esc(n.name)} (${fmt(n.d, 1)} กม.)</span></div>` : ""}
+      </div>
+      <button type="button" class="dt-cta" id="btnFly3d">บินกล้อง 3D ไปดูพื้นที่ →</button>
+      <div class="dt-note">
+        <b>RIDWater 3D (MapLibre GL JS)</b><br>
+        • เห็นลุ่มน้ำและภูเขา 3 มิติ + แนวแม่น้ำสายหลักเรืองแสง + นิคมฯ กนอ.<br>
+        • ลากเมาส์ขวาเพื่อหมุน/เอียงดูภูมิประเทศรอบเขื่อนและสถานีวัดน้ำ
+      </div>`;
+    document.getElementById("btnFly3d")?.addEventListener("click", () => flyToItem(x));
+    if (map.getSource("arcSrc")) updateSelectionOnMap(x, n, m.col);
+    if (fly) flyToItem(x);
+  }
+
+  function flyToItem(x) {
+    if (x.lat == null) return;
+    map.flyTo({ center: [x.lon, x.lat], zoom: mode === "dam" ? 9.5 : 10.5, pitch: 62, bearing: -18, duration: 1500, essential: true });
+  }
+
+  function updateSelectionOnMap(x, n, col) {
+    if (selMarker) selMarker.remove();
+    if (estMarker) estMarker.remove();
+    const el1 = document.createElement("div"); el1.className = "pulse-pin"; el1.style.setProperty("--pc", col); el1.innerHTML = "<i></i>";
+    selMarker = new maplibregl.Marker({ element: el1 }).setLngLat([x.lon, x.lat]).addTo(map);
+    if (n && showInd) {
+      const el2 = document.createElement("div"); el2.className = "est-pin";
+      estMarker = new maplibregl.Marker({ element: el2 }).setLngLat([n.lon, n.lat]).addTo(map);
+      map.getSource("arcSrc").setData({ type: "FeatureCollection", features: [curvedArc(x.lon, x.lat, n.lon, n.lat)] });
+    } else {
+      map.getSource("arcSrc").setData({ type: "FeatureCollection", features: [] });
+    }
+  }
+
+  function syncPointsLayer() {
+    const src = map.getSource("ridPts");
+    if (!src) return;
+    const arr = currentItems().filter(x => x.lat != null && x.lon != null);
+    src.setData({
+      type: "FeatureCollection",
+      features: arr.map(x => ({
+        type: "Feature",
+        properties: { uid: x.uid, col: stMeta(x.pct, mode === "dam").col, r: mode === "dam" ? (x.large ? 8.5 : 5) : (x.pct > 100 ? 7.5 : x.pct > 70 ? 5.5 : 4.2) },
+        geometry: { type: "Point", coordinates: [x.lon, x.lat] }
+      }))
+    });
+  }
+
+  map.on("load", async () => {
+    map.addSource("riversSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "riversGlow", type: "line", source: "riversSrc", paint: { "line-color": "#38bdf8", "line-width": 4.5, "line-blur": 4, "line-opacity": 0.38 } });
+    map.addLayer({ id: "riversLine", type: "line", source: "riversSrc", paint: { "line-color": "#7dd3fc", "line-width": 1.6, "line-opacity": 0.9 } });
+
+    map.addSource("indSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "indDots", type: "circle", source: "indSrc",
+      paint: { "circle-radius": 4.5, "circle-color": "#a855f7", "circle-stroke-width": 1.5, "circle-stroke-color": "#ffffff", "circle-opacity": 0.9 }
+    });
+
+    map.addSource("arcSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "arcGlow", type: "line", source: "arcSrc", paint: { "line-color": "#c084fc", "line-width": 6, "line-blur": 6, "line-opacity": 0.45 } });
+    map.addLayer({ id: "arcDash", type: "line", source: "arcSrc", paint: { "line-color": "#f5d0fe", "line-width": 2.2, "line-dasharray": [3, 3], "line-opacity": 0.95 } });
+
+    map.addSource("ridPts", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({
+      id: "ridDots", type: "circle", source: "ridPts",
+      paint: { "circle-radius": ["get", "r"], "circle-color": ["get", "col"], "circle-stroke-width": 1.4, "circle-stroke-color": "#ffffff", "circle-opacity": 0.9 }
+    });
+    map.on("click", "ridDots", ev => {
+      const uid = ev.features?.[0]?.properties?.uid;
+      const f = currentItems().find(x => x.uid === uid);
+      if (f) selectItem(f, true);
+    });
+    map.on("mouseenter", "ridDots", () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", "ridDots", () => map.getCanvas().style.cursor = "");
+
+    // Load real RID data (stations, dams, rivers, IEAT estates)
+    try {
+      const [stGj, damJ, rivGj, indGj] = await Promise.all([
+        fetch("../rid_realtime.geojson").then(r => r.json()),
+        fetch("../data/dams.json").then(r => r.json()),
+        fetch("../data/rivers.geojson").then(r => r.json()).catch(() => null),
+        fetch("../data/ieat_estates.geojson").then(r => r.json()).catch(() => null)
+      ]);
+      if (rivGj) map.getSource("riversSrc").setData(rivGj);
+      if (indGj) {
+        map.getSource("indSrc").setData(indGj);
+        estates = (indGj.features || []).map(f => ({ name: f.properties.name || f.properties.Name || "นิคมฯ", lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+      }
+      stations = (stGj.features || []).map((f, i) => {
+        const p = f.properties || {};
+        return {
+          uid: "s" + i, code: p["รหัสสถานี"] || "", name: p["ชื่อสถานี"] || "", prov: p["จังหวัด"] || "",
+          basin: p["ลุ่มน้ำ"] || "", river: p["แม่น้ำ/ลำน้ำ"] || "",
+          wl: Number(p["ระดับน้ำปัจจุบัน (ม.รทก.)"]), pct: p["ระดับน้ำเทียบตลิ่ง (%)"] != null ? Number(p["ระดับน้ำเทียบตลิ่ง (%)"]) : null,
+          diff: p["ระยะจากตลิ่ง (ม.)"] != null ? Number(p["ระยะจากตลิ่ง (ม.)"]) : null, trend: p["แนวโน้มระดับน้ำ"] || "",
+          lat: Number(p["Latitude"]), lon: Number(p["Longitude"])
+        };
+      }).filter(x => !isNaN(x.lat) && !isNaN(x.lon)).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+
+      dams = Object.entries(damJ.dams || {}).map(([id, d]) => ({
+        uid: "d" + id, name: d.name || "", region: d.region || "", large: !!d.large,
+        cap: d.cap, vol: d.vol, pct: d.pct, inflow: d.inflow, outflow: d.outflow,
+        lat: d.lat, lon: d.lon
+      })).filter(x => x.lat != null && x.lon != null).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+
+      syncPointsLayer();
+      if (stations.length) selectItem(stations[0], false);
+    } catch (err) { console.error(err); }
+  });
+
+  document.querySelectorAll(".mode-tabs button").forEach(b => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".mode-tabs button").forEach(x => x.classList.toggle("on", x.dataset.mode === mode));
+    syncPointsLayer();
+    const arr = currentItems();
+    if (arr.length) selectItem(arr[0], false);
+  }));
+  document.getElementById("qIn").addEventListener("input", ev => renderList(ev.target.value));
+  document.getElementById("zIn").addEventListener("click", () => map.zoomIn());
+  document.getElementById("zOut").addEventListener("click", () => map.zoomOut());
+  document.getElementById("tiltUp").addEventListener("click", () => map.easeTo({ pitch: map.getPitch() > 50 ? 25 : 65, duration: 600 }));
+  document.getElementById("btnReset").addEventListener("click", () => map.flyTo({ center: [100.5, 15.2], zoom: 6.0, pitch: 55, bearing: -12, duration: 1200 }));
+  document.getElementById("btnRivers").addEventListener("click", ev => {
+    showRivers = ev.currentTarget.classList.toggle("on");
+    const v = showRivers ? "visible" : "none";
+    map.setLayoutProperty("riversGlow", "visibility", v);
+    map.setLayoutProperty("riversLine", "visibility", v);
+  });
+  document.getElementById("btnInd").addEventListener("click", ev => {
+    showInd = ev.currentTarget.classList.toggle("on");
+    map.setLayoutProperty("indDots", "visibility", showInd ? "visible" : "none");
+    if (sel) updateSelectionOnMap(sel, nearestEst(sel), stMeta(sel.pct, mode === "dam").col);
+  });
+  document.getElementById("btn3d").addEventListener("click", ev => {
+    const is3d = ev.currentTarget.classList.toggle("on");
+    map.easeTo({ pitch: is3d ? 55 : 0, bearing: is3d ? -12 : 0, duration: 800 });
+    map.setTerrain(is3d ? { source: "terrainDem", exaggeration: 2.3 } : null);
+  });
+  document.getElementById("btnOrbit").addEventListener("click", ev => {
+    orbiting = ev.currentTarget.classList.toggle("on");
+    function spin() {
+      if (!orbiting) return;
+      map.rotateTo((map.getBearing() + 0.18) % 360, { duration: 0 });
+      orbitRaf = requestAnimationFrame(spin);
+    }
+    if (orbiting) spin(); else cancelAnimationFrame(orbitRaf);
+  });
+})();
+</script>
+</body>
+</html>
