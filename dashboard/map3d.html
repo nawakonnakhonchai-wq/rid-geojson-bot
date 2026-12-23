@@ -142,6 +142,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   background: #a855f7; border: 2px solid #ffffff; border-radius: 2px;
   box-shadow: 0 0 12px rgba(168,85,247,.9);
 }
+.pin-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+.pin-lbl {
+  position: absolute; bottom: 24px; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px;
+  background: var(--glass); backdrop-filter: blur(8px);
+  border: 1.5px solid var(--glass-bd); color: var(--text);
+  font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.22);
+  pointer-events: none;
+}
+.pin-lbl b { font-weight: 800; }
+.pin-lbl.est { border-color: rgba(168,85,247,.55); color: var(--text); }
+.pin-lbl.est span { color: #a855f7; font-weight: 800; }
 
 .maplibregl-ctrl-attrib { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px !important; }
 .maplibregl-ctrl-attrib a { color: var(--text) !important; }
@@ -194,10 +206,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       <span>คลิกขวาค้างเพื่อหมุน/เอียง 3 มิติ</span>
     </div>
     <div class="ctrl-tr">
+      <button type="button" class="gbtn on" id="btnWatch" title="แสดงเฉพาะจุดเฝ้าระวัง (ล้นตลิ่ง/น้ำมาก) เพื่อลดความลายตา">⚠ เฉพาะเฝ้าระวัง</button>
+      <button type="button" class="gbtn" id="btnBase" title="สลับพื้นหลัง แผนที่เรียบ 3D / ภาพถ่ายดาวเทียม 3D">🛰️ ดาวเทียม</button>
       <button type="button" class="gbtn on" id="btnRivers">≈ แม่น้ำ</button>
-      <button type="button" class="gbtn on" id="btnInd">◇ นิคมฯ</button>
-      <button type="button" class="gbtn on" id="btn3d">3D มุมเอียง</button>
-      <button type="button" class="gbtn" id="btnOrbit">⟳ หมุนมุมกล้อง</button>
+      <button type="button" class="gbtn" id="btnInd">◇ นิคมฯ ทั้งหมด</button>
+      <button type="button" class="gbtn on" id="btn3d">3D</button>
+      <button type="button" class="gbtn" id="btnOrbit">⟳ หมุน</button>
       <button type="button" class="gbtn" id="btnReset">โฟกัสไทย</button>
     </div>
     <div class="ctrl-br">
@@ -241,19 +255,24 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     container: "map3d",
     center: [100.5, 15.2],
     zoom: 6.0,
-    pitch: 55,
-    bearing: -12,
-    maxPitch: 75,
+    pitch: 42,
+    bearing: -8,
+    maxPitch: 68,
     maxBounds: [[88, 2], [114, 26]],
     antialias: true,
     style: {
       version: 8,
       sources: {
+        esriTopo: {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256, maxzoom: 17,
+          attribution: "Tiles &copy; Esri | 3D Terrain: AWS DEM | Data: RID & IEAT"
+        },
         esriSat: {
           type: "raster",
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-          tileSize: 256, maxzoom: 17,
-          attribution: "Tiles &copy; Esri | 3D Terrain: AWS DEM | Data: RID & IEAT"
+          tileSize: 256, maxzoom: 17
         },
         esriLabels: {
           type: "raster",
@@ -267,32 +286,33 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
         }
       },
       layers: [
-        { id: "sat", type: "raster", source: "esriSat" },
+        { id: "topo", type: "raster", source: "esriTopo" },
+        { id: "sat", type: "raster", source: "esriSat", layout: { visibility: "none" } },
         {
           id: "hillshade", type: "hillshade", source: "terrainDem",
           paint: {
-            "hillshade-exaggeration": 0.65,
-            "hillshade-shadow-color": "#040b18",
-            "hillshade-highlight-color": "#e0f2fe",
-            "hillshade-accent-color": "#0c4a6e"
+            "hillshade-exaggeration": 0.55,
+            "hillshade-shadow-color": "#1e293b",
+            "hillshade-highlight-color": "#ffffff",
+            "hillshade-accent-color": "#334155"
           }
         },
-        { id: "labels", type: "raster", source: "esriLabels", paint: { "raster-opacity": 0.68 } }
+        { id: "labels", type: "raster", source: "esriLabels", layout: { visibility: "none" }, paint: { "raster-opacity": 0.8 } }
       ],
-      terrain: { source: "terrainDem", exaggeration: 2.3 },
+      terrain: { source: "terrainDem", exaggeration: 2.0 },
       sky: {
-        "sky-color": "#061529",
+        "sky-color": "#0c2442",
         "sky-horizon-blend": 0.45,
-        "horizon-color": "#0c2d4d",
-        "horizon-fog-blend": 0.65,
-        "fog-color": "#081c33",
-        "fog-ground-blend": 0.4
+        "horizon-color": "#1e3a5f",
+        "horizon-fog-blend": 0.5,
+        "fog-color": "#0f2947",
+        "fog-ground-blend": 0.25
       }
     }
   });
 
   let mode = "station", stations = [], dams = [], estates = [], sel = null;
-  let orbiting = false, orbitRaf = 0, showRivers = true, showInd = true;
+  let orbiting = false, orbitRaf = 0, showRivers = true, showInd = false, watchOnly = true, isSat = false;
   let selMarker = null, estMarker = null;
 
   function nearestEst(item) {
@@ -372,17 +392,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
   function flyToItem(x) {
     if (x.lat == null) return;
-    map.flyTo({ center: [x.lon, x.lat], zoom: mode === "dam" ? 9.5 : 10.5, pitch: 62, bearing: -18, duration: 1500, essential: true });
+    map.flyTo({ center: [x.lon, x.lat], zoom: mode === "dam" ? 9.5 : 10.5, pitch: 44, bearing: -10, duration: 1400, essential: true });
   }
 
   function updateSelectionOnMap(x, n, col) {
     if (selMarker) selMarker.remove();
     if (estMarker) estMarker.remove();
-    const el1 = document.createElement("div"); el1.className = "pulse-pin"; el1.style.setProperty("--pc", col); el1.innerHTML = "<i></i>";
-    selMarker = new maplibregl.Marker({ element: el1 }).setLngLat([x.lon, x.lat]).addTo(map);
-    if (n && showInd) {
-      const el2 = document.createElement("div"); el2.className = "est-pin";
-      estMarker = new maplibregl.Marker({ element: el2 }).setLngLat([n.lon, n.lat]).addTo(map);
+    const nm = x.code ? `${x.code} ${x.name}` : x.name;
+    const shortNm = nm.length > 22 ? nm.slice(0, 21) + "…" : nm;
+    const el1 = document.createElement("div");
+    el1.className = "pin-wrap";
+    el1.innerHTML = `<div class="pin-lbl"><b>${esc(shortNm)}</b> · <span style="color:${col}">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</span></div><div class="pulse-pin" style="--pc:${col}"><i></i></div>`;
+    selMarker = new maplibregl.Marker({ element: el1, anchor: "center" }).setLngLat([x.lon, x.lat]).addTo(map);
+    if (n) {
+      const el2 = document.createElement("div");
+      el2.className = "pin-wrap";
+      el2.innerHTML = `<div class="pin-lbl est">◇ นิคมฯ <span>${esc(n.name)}</span> · ${fmt(n.d, 1)} กม.</div><div class="est-pin"></div>`;
+      estMarker = new maplibregl.Marker({ element: el2, anchor: "center" }).setLngLat([n.lon, n.lat]).addTo(map);
       map.getSource("arcSrc").setData({ type: "FeatureCollection", features: [curvedArc(x.lon, x.lat, n.lon, n.lat)] });
     } else {
       map.getSource("arcSrc").setData({ type: "FeatureCollection", features: [] });
@@ -392,12 +418,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   function syncPointsLayer() {
     const src = map.getSource("ridPts");
     if (!src) return;
-    const arr = currentItems().filter(x => x.lat != null && x.lon != null);
+    const thresh = mode === "dam" ? 80 : 70;
+    const arr = currentItems().filter(x => x.lat != null && x.lon != null && (!watchOnly || (x.pct != null && x.pct > thresh) || (sel && x.uid === sel.uid)));
     src.setData({
       type: "FeatureCollection",
       features: arr.map(x => ({
         type: "Feature",
-        properties: { uid: x.uid, col: stMeta(x.pct, mode === "dam").col, r: mode === "dam" ? (x.large ? 8.5 : 5) : (x.pct > 100 ? 7.5 : x.pct > 70 ? 5.5 : 4.2) },
+        properties: { uid: x.uid, col: stMeta(x.pct, mode === "dam").col, r: mode === "dam" ? (x.large ? 8 : 5) : (x.pct > 100 ? 7.5 : x.pct > 70 ? 5.5 : 3.8) },
         geometry: { type: "Point", coordinates: [x.lon, x.lat] }
       }))
     });
@@ -410,7 +437,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
     map.addSource("indSrc", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
-      id: "indDots", type: "circle", source: "indSrc",
+      id: "indDots", type: "circle", source: "indSrc", layout: { visibility: "none" },
       paint: { "circle-radius": 4.5, "circle-color": "#a855f7", "circle-stroke-width": 1.5, "circle-stroke-color": "#ffffff", "circle-opacity": 0.9 }
     });
 
@@ -477,7 +504,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   document.getElementById("zIn").addEventListener("click", () => map.zoomIn());
   document.getElementById("zOut").addEventListener("click", () => map.zoomOut());
   document.getElementById("tiltUp").addEventListener("click", () => map.easeTo({ pitch: map.getPitch() > 50 ? 25 : 65, duration: 600 }));
-  document.getElementById("btnReset").addEventListener("click", () => map.flyTo({ center: [100.5, 15.2], zoom: 6.0, pitch: 55, bearing: -12, duration: 1200 }));
+  document.getElementById("btnReset").addEventListener("click", () => map.flyTo({ center: [100.5, 15.2], zoom: 6.0, pitch: 42, bearing: -8, duration: 1200 }));
+  document.getElementById("btnWatch").addEventListener("click", ev => {
+    watchOnly = ev.currentTarget.classList.toggle("on");
+    syncPointsLayer();
+  });
+  document.getElementById("btnBase").addEventListener("click", ev => {
+    isSat = ev.currentTarget.classList.toggle("on");
+    map.setLayoutProperty("topo", "visibility", isSat ? "none" : "visible");
+    map.setLayoutProperty("sat", "visibility", isSat ? "visible" : "none");
+    map.setLayoutProperty("labels", "visibility", isSat ? "visible" : "none");
+  });
   document.getElementById("btnRivers").addEventListener("click", ev => {
     showRivers = ev.currentTarget.classList.toggle("on");
     const v = showRivers ? "visible" : "none";
@@ -487,12 +524,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   document.getElementById("btnInd").addEventListener("click", ev => {
     showInd = ev.currentTarget.classList.toggle("on");
     map.setLayoutProperty("indDots", "visibility", showInd ? "visible" : "none");
-    if (sel) updateSelectionOnMap(sel, nearestEst(sel), stMeta(sel.pct, mode === "dam").col);
   });
   document.getElementById("btn3d").addEventListener("click", ev => {
     const is3d = ev.currentTarget.classList.toggle("on");
-    map.easeTo({ pitch: is3d ? 55 : 0, bearing: is3d ? -12 : 0, duration: 800 });
-    map.setTerrain(is3d ? { source: "terrainDem", exaggeration: 2.3 } : null);
+    map.easeTo({ pitch: is3d ? 42 : 0, bearing: is3d ? -8 : 0, duration: 800 });
+    map.setTerrain(is3d ? { source: "terrainDem", exaggeration: 2.0 } : null);
   });
   document.getElementById("btnOrbit").addEventListener("click", ev => {
     orbiting = ev.currentTarget.classList.toggle("on");
