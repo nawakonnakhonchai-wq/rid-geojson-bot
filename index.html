@@ -13,6 +13,7 @@
   try { const t = localStorage.getItem("rid-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <link rel="stylesheet" href="dashboard/style.css?v=5">
+<link rel="stylesheet" href="dashboard/fs-map.css?v=1">
 <style>
   .refresh-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color .18s, border-color .18s, background .18s; }
   .refresh-btn:hover { border-color: #16a34a; color: var(--text); }
@@ -350,6 +351,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="dashboard/app.js?v=3"></script>
 <script src="dashboard/rain.js?v=2"></script>
+<script src="dashboard/fs-map.js?v=1"></script>
 <script src="dashboard/slide-hl.js"></script>
 <script>
 (function(){
