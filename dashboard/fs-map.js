@@ -1,5 +1,6 @@
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const stCol = st => (st && st.css ? `var(${st.css})` : (st && st.color) || "#2f80ed");
   const FS = { mode: null, tab: "watch", collapsed: false }; // mode: null | "station" | "dam" | "rain"
   const MAP_IDS = { station: "map", dam: "damMap", rain: "rainMap" };
 
@@ -152,7 +153,7 @@
 
     if (s) {
       const st = api.wStatus(s.pct);
-      const col = st.color || "#2f80ed";
+      const col = stCol(st);
       const pctStr = s.pct == null ? "–" : `${api.fmt(s.pct, 1)}%`;
       left.innerHTML = `
         <div class="rfsl-head">
@@ -181,7 +182,7 @@
           return `<button type="button" class="rfsl-item${x.code === s.code ? " sel" : ""}" data-stcode="${esc(x.code)}">
             <span class="rfsl-num">${i + 1}</span>
             <span class="rfsl-box">
-              <span class="rfsl-top"><span class="rfsl-pill" style="background:${xs.color}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
+              <span class="rfsl-top"><span class="rfsl-pill" style="background:${stCol(xs)}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
               <span class="rfsl-loc">${esc(x.code)} ${esc(x.name)}</span>
               <span class="rfsl-meta">${esc(x.prov ? "จ." + x.prov : "")} · ห่างตลิ่ง ${x.diff == null ? "–" : api.fmt(x.diff, 2) + " ม."}</span>
             </span>
@@ -214,20 +215,20 @@
     }
 
     // Bottom-Right Dark Summary Card
-    const cnt = { over: 0, high: 0, norm: 0, low: 0 };
+    const cnt = { flood: 0, high: 0, normal: 0, low: 0 };
     list.forEach(x => { const k = api.wStatus(x.pct).key; if (cnt[k] != null) cnt[k]++; });
-    const tot = Math.max(1, cnt.over + cnt.high + cnt.norm + cnt.low);
-    const bCls = cnt.over > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
-    const bTxt = cnt.over > 0 ? `ล้นตลิ่ง ${cnt.over} สถานี` : cnt.high > 0 ? `เฝ้าระวังน้ำมาก ${cnt.high} สถานี` : "สถานการณ์น้ำปกติ";
+    const tot = Math.max(1, cnt.flood + cnt.high + cnt.normal + cnt.low);
+    const bCls = cnt.flood > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
+    const bTxt = cnt.flood > 0 ? `ล้นตลิ่ง ${cnt.flood} สถานี` : cnt.high > 0 ? `เฝ้าระวังน้ำมาก ${cnt.high} สถานี` : "สถานการณ์น้ำปกติ";
     dk.innerHTML = `
       <span class="rfsd-badge ${bCls}"><i></i>${bTxt}</span>
       <div class="rfsd-title">สถานีวัดน้ำทั้งหมด ${list.length.toLocaleString("th-TH")} แห่ง</div>
-      <div class="rfsd-sub">ล้นตลิ่ง ${cnt.over} · น้ำมาก ${cnt.high} · ปกติ ${cnt.norm} · น้ำน้อย ${cnt.low}</div>
+      <div class="rfsd-sub">ล้นตลิ่ง ${cnt.flood} · น้ำมาก ${cnt.high} · ปกติ ${cnt.normal} · น้ำน้อย ${cnt.low}</div>
       <div class="rfsd-bar">
-        <i style="width:${cnt.over/tot*100}%;background:#ef4444"></i>
-        <i style="width:${cnt.high/tot*100}%;background:#f59e0b"></i>
-        <i style="width:${cnt.norm/tot*100}%;background:#22c55e"></i>
-        <i style="width:${cnt.low/tot*100}%;background:#38bdf8"></i>
+        <i style="width:${cnt.flood/tot*100}%;background:var(--s-flood)"></i>
+        <i style="width:${cnt.high/tot*100}%;background:var(--s-high)"></i>
+        <i style="width:${cnt.normal/tot*100}%;background:var(--s-normal)"></i>
+        <i style="width:${cnt.low/tot*100}%;background:var(--s-low)"></i>
       </div>`;
   }
 
@@ -244,7 +245,7 @@
 
     if (d) {
       const st = api.dStatus(d.pct);
-      const col = st.color || "#2f80ed";
+      const col = stCol(st);
       const pctStr = d.pct == null ? "–" : `${api.fmt(d.pct, 1)}%`;
       left.innerHTML = `
         <div class="rfsl-head">
@@ -273,7 +274,7 @@
           return `<button type="button" class="rfsl-item${x.id === d.id ? " sel" : ""}" data-damid="${esc(x.id)}">
             <span class="rfsl-num">${i + 1}</span>
             <span class="rfsl-box">
-              <span class="rfsl-top"><span class="rfsl-pill" style="background:${xs.color}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
+              <span class="rfsl-top"><span class="rfsl-pill" style="background:${stCol(xs)}">${x.pct == null ? "–" : api.fmt(x.pct, 0) + "%"}</span><span style="color:var(--muted)">${esc(xs.label)}</span></span>
               <span class="rfsl-loc">${esc(x.name)}</span>
               <span class="rfsl-meta">${esc(x.region)} · ปริมาตร ${x.vol == null ? "–" : api.fmt(x.vol, 0)} ล้าน ลบ.ม.</span>
             </span>
@@ -304,19 +305,19 @@
         <div class="rfstr-foot"><b>${pctStr}</b><span>${d.vol != null ? api.fmt(d.vol, 0) + " ล้าน ลบ.ม." : ""}</span></div>`;
     }
 
-    const cnt = { over: 0, high: 0, norm: 0, low: 0 };
+    const cnt = { flood: 0, high: 0, normal: 0, low: 0 };
     list.forEach(x => { const k = api.dStatus(x.pct).key; if (cnt[k] != null) cnt[k]++; });
-    const tot = Math.max(1, cnt.over + cnt.high + cnt.norm + cnt.low);
-    const bCls = cnt.over > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
+    const tot = Math.max(1, cnt.flood + cnt.high + cnt.normal + cnt.low);
+    const bCls = cnt.flood > 0 ? "crit" : cnt.high > 0 ? "warn" : "";
     dk.innerHTML = `
-      <span class="rfsd-badge ${bCls}"><i></i>${cnt.over ? `เกินเก็บกัก ${cnt.over} แห่ง` : `น้ำมาก ${cnt.high} แห่ง`}</span>
+      <span class="rfsd-badge ${bCls}"><i></i>${cnt.flood ? `เกินเก็บกัก ${cnt.flood} แห่ง` : `น้ำมาก ${cnt.high} แห่ง`}</span>
       <div class="rfsd-title">เขื่อนและอ่างเก็บน้ำ ${list.length.toLocaleString("th-TH")} แห่ง</div>
-      <div class="rfsd-sub">เกินเก็บกัก ${cnt.over} · น้ำมาก ${cnt.high} · ปกติ ${cnt.norm} · น้ำน้อย ${cnt.low}</div>
+      <div class="rfsd-sub">เกินเก็บกัก ${cnt.flood} · น้ำมาก ${cnt.high} · ปกติ ${cnt.normal} · น้ำน้อย ${cnt.low}</div>
       <div class="rfsd-bar">
-        <i style="width:${cnt.over/tot*100}%;background:#ef4444"></i>
-        <i style="width:${cnt.high/tot*100}%;background:#f59e0b"></i>
-        <i style="width:${cnt.norm/tot*100}%;background:#22c55e"></i>
-        <i style="width:${cnt.low/tot*100}%;background:#38bdf8"></i>
+        <i style="width:${cnt.flood/tot*100}%;background:var(--s-flood)"></i>
+        <i style="width:${cnt.high/tot*100}%;background:var(--s-high)"></i>
+        <i style="width:${cnt.normal/tot*100}%;background:var(--s-normal)"></i>
+        <i style="width:${cnt.low/tot*100}%;background:var(--s-low)"></i>
       </div>`;
   }
 
