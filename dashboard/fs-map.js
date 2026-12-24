@@ -141,7 +141,7 @@
     topBar.querySelectorAll("[data-rfsmode]").forEach(b => b.classList.toggle("on", b.dataset.rfsmode === mode));
 
     if (mode === "3d") {
-      if (!frame3d.getAttribute("src")) frame3d.src = "dashboard/map3d.html?v=10";
+      if (!frame3d.getAttribute("src")) frame3d.src = "dashboard/map3d.html?v=11";
       else { try { frame3d.contentWindow?.postMessage({ ridTheme: document.documentElement.dataset.theme || "dark" }, "*"); } catch (e) {} }
       return;
     }
