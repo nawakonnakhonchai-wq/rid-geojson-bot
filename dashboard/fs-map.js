@@ -83,18 +83,19 @@
   topBar.innerHTML = `
     <div class="rfs-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ic-logo"/></svg><span>RID<b>Water</b></span></div>
     <div class="rfs-tabs" role="tablist" aria-label="สลับแผนที่เต็มจอ">
-      <button type="button" data-rfsmode="station">สถานีวัดน้ำ</button>
-      <button type="button" data-rfsmode="dam">เขื่อนและอ่างเก็บน้ำ</button>
-      <button type="button" data-rfsmode="rain">ฝนสะสม 24 ชม.</button>
-      <button type="button" data-rfsmode="3d">🏔️ แผนที่ 3 มิติ</button>
+      <button type="button" data-rfsmode="station"><span class="lbl-f">สถานีวัดน้ำ</span><span class="lbl-s">สถานี</span></button>
+      <button type="button" data-rfsmode="dam"><span class="lbl-f">เขื่อนและอ่างเก็บน้ำ</span><span class="lbl-s">เขื่อน</span></button>
+      <button type="button" data-rfsmode="rain"><span class="lbl-f">ฝนสะสม 24 ชม.</span><span class="lbl-s">ฝน 24 ชม.</span></button>
+      <button type="button" data-rfsmode="3d"><span class="lbl-f">🏔️ แผนที่ 3 มิติ</span><span class="lbl-s">🏔️ 3D</span></button>
     </div>
     <div class="rfs-top-r">
-      <button type="button" class="rfs-exit-top" id="rfsExitTop" title="กลับหน้าภาพรวม (Esc)">⤡ กลับหน้าภาพรวม</button>
+      <button type="button" class="rfs-exit-top" id="rfsExitTop" title="กลับหน้าภาพรวม (Esc)" aria-label="กลับหน้าภาพรวม"><span class="lbl-f">⤡ กลับหน้าภาพรวม</span><span class="lbl-s">✕</span></button>
     </div>`;
 
   const layer = document.createElement("div");
   layer.className = "rfs-layer";
   layer.innerHTML = `
+    <button type="button" class="rfs-mob-list-btn" id="rfsMobListBtn" aria-expanded="false">☰ รายการ</button>
     <aside class="rfs-left" id="rfsLeft">
       <button type="button" class="rfs-collapse" id="rfsCollapse" title="พับ/ขยายแผงซ้าย" aria-label="พับหรือขยายแผงซ้าย">«</button>
       <div class="rfs-left-inner" id="rfsLeftBody"></div>
@@ -128,12 +129,19 @@
 
     FS.mode = mode;
     FS.tab = "watch";
+    if (window.innerWidth <= 780) {
+      FS.collapsed = true;
+      const lp = document.getElementById("rfsLeft");
+      const mb = document.getElementById("rfsMobListBtn");
+      lp?.classList.add("collapsed");
+      if (mb) { mb.classList.remove("on"); mb.textContent = "☰ รายการ"; mb.setAttribute("aria-expanded", "false"); }
+    }
     document.body.classList.add("rid-fs-on");
     document.body.classList.toggle("rid-fs-3d", mode === "3d");
     topBar.querySelectorAll("[data-rfsmode]").forEach(b => b.classList.toggle("on", b.dataset.rfsmode === mode));
 
     if (mode === "3d") {
-      if (!frame3d.getAttribute("src")) frame3d.src = "dashboard/map3d.html?v=7";
+      if (!frame3d.getAttribute("src")) frame3d.src = "dashboard/map3d.html?v=8";
       else { try { frame3d.contentWindow?.postMessage({ ridTheme: document.documentElement.dataset.theme || "dark" }, "*"); } catch (e) {} }
       return;
     }
@@ -493,11 +501,25 @@
     const b = ev.target.closest("[data-rfsmode]");
     if (b) openFs(b.dataset.rfsmode);
   });
-  document.getElementById("rfsExitTop").addEventListener("click", closeFs);
-  document.getElementById("rfsCollapse").addEventListener("click", ev => {
-    FS.collapsed = !FS.collapsed;
+  function setDrawerCollapsed(flag) {
+    FS.collapsed = flag;
     document.getElementById("rfsLeft").classList.toggle("collapsed", FS.collapsed);
-    ev.currentTarget.textContent = FS.collapsed ? "»" : "«";
+    const colBtn = document.getElementById("rfsCollapse");
+    if (colBtn) colBtn.textContent = FS.collapsed ? "»" : "«";
+    const mobBtn = document.getElementById("rfsMobListBtn");
+    if (mobBtn) {
+      mobBtn.classList.toggle("on", !FS.collapsed);
+      mobBtn.textContent = FS.collapsed ? "☰ รายการ" : "✕ ปิดรายการ";
+      mobBtn.setAttribute("aria-expanded", String(!FS.collapsed));
+    }
+  }
+  document.getElementById("rfsExitTop").addEventListener("click", closeFs);
+  document.getElementById("rfsCollapse").addEventListener("click", () => setDrawerCollapsed(!FS.collapsed));
+  document.getElementById("rfsMobListBtn").addEventListener("click", () => setDrawerCollapsed(!FS.collapsed));
+  document.getElementById("rfsLeftBody").addEventListener("click", ev => {
+    if (window.innerWidth <= 780 && ev.target.closest(".rfsl-cta, .rfsl-item")) {
+      setTimeout(() => setDrawerCollapsed(true), 120);
+    }
   });
   document.getElementById("rfsBar").addEventListener("click", ev => {
     const b = ev.target.closest("[data-rfsact]");
