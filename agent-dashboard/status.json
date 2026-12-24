@@ -4,7 +4,7 @@
   "runId": 51543908534,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/51543908534",
   "startedAt": "2026-12-24T08:17:44.059Z",
-  "updatedAt": "2026-12-24T08:22:10.407Z",
+  "updatedAt": "2026-12-24T08:22:42.459Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -83,11 +83,12 @@
       "workflow": "auto_update.yml",
       "label": "อัปเดตพื้นที่เฝ้าระวังน้ำท่วม",
       "icon": "🚨",
-      "status": "running",
+      "status": "success",
       "startedAt": "2026-12-24T08:22:07.534Z",
-      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "detail": "workflow สำเร็จ",
       "runId": 51544661273,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/hii-flood-alert/actions/runs/51544661273"
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/hii-flood-alert/actions/runs/51544661273",
+      "completedAt": "2026-12-24T08:22:28Z"
     }
   ]
 }
