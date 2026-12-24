@@ -251,9 +251,9 @@
     },
     _tick(ts) {
       if (!this._map || !this._canvas) return;
-      if (!document.hidden && ts - this._lastTs >= 42) {
+      if (!document.hidden && ts - this._lastTs >= 48) {
         this._lastTs = ts;
-        this._phase = (ts * 0.00028) % 1;
+        this._phase = (ts * 0.00018) % 1;
         this._draw();
       }
       this._raf = requestAnimationFrame(this._tick);
@@ -281,8 +281,8 @@
       const isDark = document.documentElement.dataset.theme === "dark";
       const fill = isDark ? "#bae6fd" : "#0369a1";
       const stroke = isDark ? "#0c4a6e" : "#ffffff";
-      const r = z >= 11 ? 6.2 : z >= 8 ? 5.2 : 4.2;
-      const minDistSq = (z >= 10 ? 26 : 32) ** 2;
+      const r = z >= 11 ? 6.0 : z >= 8 ? 5.0 : 4.2;
+      const minDistSq = (z >= 10 ? 44 : 52) ** 2;
       const placed = [];
 
       ctx.fillStyle = fill;
@@ -295,7 +295,7 @@
       for (let ti = 0; ti < tracks.length; ti++) {
         const tr = tracks[ti];
         if (tr.maxLat < sLat || tr.minLat > nLat || tr.maxLon < wLon || tr.minLon > eLon) continue;
-        const step = z >= 11 ? 2.6 : z >= 8 ? 4.8 : (tr.isMajor ? 16 : 26);
+        const step = z >= 11 ? 5.0 : z >= 8 ? 8.5 : (tr.isMajor ? 28 : 42);
         let d = phase * step;
         if (d > tr.total) continue;
         const { pts, cum, angs, total } = tr;
