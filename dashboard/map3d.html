@@ -478,7 +478,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
     for (let ti = 0; ti < riverTracks.length; ti++) {
       const tr = riverTracks[ti];
       if (tr.maxLat < sLat || tr.minLat > nLat || tr.maxLon < wLon || tr.minLon > eLon) continue;
-      const step = z >= 10.5 ? 2.8 : z >= 8.5 ? 4.5 : (tr.isMajor ? 15 : 24);
+      const step = z >= 10.5 ? 5.0 : z >= 8.5 ? 8.5 : (tr.isMajor ? 28 : 42);
       let d = phase * step;
       if (d > tr.total) continue;
       const { pts, cum, bearings, total } = tr;
@@ -506,10 +506,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
   function tickArrows3D(ts) {
     if (!showRivers) { arrowRaf = 0; return; }
-    if (!document.hidden && riverTracks.length && ts - lastArrowTs >= 70) {
+    if (!document.hidden && riverTracks.length && ts - lastArrowTs >= 85) {
       lastArrowTs = ts;
       const src = map.getSource("riverArrowsSrc");
-      if (src) src.setData(sampleArrows3D((ts * 0.00028) % 1));
+      if (src) src.setData(sampleArrows3D((ts * 0.00018) % 1));
     }
     arrowRaf = requestAnimationFrame(tickArrows3D);
   }
