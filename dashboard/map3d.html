@@ -166,9 +166,42 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 }
 .maplibregl-popup-tip { border-top-color: var(--glass) !important; border-bottom-color: var(--glass) !important; }
 .maplibregl-popup-close-button { color: var(--muted) !important; font-size: 15px; padding: 2px 6px; }
+.hud-m, .mob-sheet-bar, .mob-sheet-close { display: none; }
 @media (max-width: 980px) {
-  .shell { grid-template-columns: 1fr; }
-  .col-list, .col-detail { display: none; }
+  .shell { grid-template-columns: 1fr; position: relative; }
+  .hud-d { display: none; }
+  .hud-m { display: inline; }
+  .ctrl-tr {
+    left: 10px; right: 10px; top: 10px;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    gap: 6px; padding: 2px 0;
+  }
+  .ctrl-tr::-webkit-scrollbar { display: none; }
+  .ctrl-tr .gbtn { flex: none; height: 36px; padding: 0 11px; font-size: 12px; }
+  .ctrl-br { bottom: 64px; right: 10px; }
+  .map-hud { bottom: 12px; left: 10px; font-size: 11px; padding: 5px 10px; }
+  .mob-sheet-bar {
+    display: flex; gap: 6px; position: absolute; left: 10px; bottom: 52px; z-index: 15;
+  }
+  .mob-sheet-bar .gbtn { height: 38px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; }
+  .col-list, .col-detail {
+    display: flex; position: fixed; left: 10px; right: 10px; bottom: 10px;
+    height: 62dvh; max-height: 480px; z-index: 40;
+    border-radius: 18px; border: 1px solid var(--line);
+    box-shadow: 0 16px 40px rgba(0,0,0,.42);
+    transform: translateY(calc(100% + 24px));
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+  }
+  .col-list.mob-open, .col-detail.mob-open { transform: translateY(0); }
+  .mob-sheet-close {
+    display: inline-flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    font-size: 12.5px; font-weight: 700; color: var(--muted);
+  }
+  .mob-sheet-close button {
+    border: 0; background: var(--tile); color: var(--text); border-radius: 8px;
+    padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
 }
 </style>
 <script>
@@ -196,7 +229,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 </head>
 <body>
 <div class="shell">
-  <aside class="col-list">
+  <aside class="col-list" id="listCol">
+    <div class="mob-sheet-close"><span>รายการสถานี / เขื่อน</span><button type="button" data-close-sheet>✕ ปิด</button></div>
     <div class="mode-tabs">
       <button type="button" data-mode="station" class="on">สถานีวัดน้ำ</button>
       <button type="button" data-mode="dam">เขื่อน/อ่างฯ</button>
@@ -215,8 +249,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
   <main class="map-stage">
     <div id="map3d"></div>
+    <div class="mob-sheet-bar">
+      <button type="button" class="gbtn" id="btnMobList">☰ รายการ</button>
+      <button type="button" class="gbtn" id="btnMobDetail">📊 รายละเอียด</button>
+    </div>
     <div class="map-hud">
-      <span>🏔️ คลิกขวาค้างเพื่อหมุน/เอียง 3 มิติ</span>
+      <span class="hud-d">🏔️ คลิกขวาค้างเพื่อหมุน/เอียง 3 มิติ</span>
+      <span class="hud-m">🏔️ ใช้ 2 นิ้วลากเพื่อหมุน/เอียง 3 มิติ</span>
     </div>
     <div class="ctrl-tr">
       <button type="button" class="gbtn on" id="btnWatch" title="แสดงเฉพาะจุดเฝ้าระวัง (ล้นตลิ่ง/น้ำมาก) เพื่อลดความลายตา">⚠ เฉพาะเฝ้าระวัง</button>
@@ -537,6 +576,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       <div class="dt-box"><span>น้ำระบายออก</span><b>${x.outflow == null ? "–" : fmt(x.outflow, 2)}</b></div>
     `;
     document.getElementById("detailCol").innerHTML = `
+      <div class="mob-sheet-close"><span>รายละเอียดพื้นที่</span><button type="button" data-close-sheet>✕ ปิด</button></div>
       <div class="dt-kicker">${mode === "station" ? "RID WATER STATION · 3D" : "RID DAM & RESERVOIR · 3D"}</div>
       <div class="dt-code" style="color:${m.col}">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</div>
       <div class="dt-badge-row"><span class="dt-pill" style="background:${m.bg};color:${m.col}">${m.label}</span></div>
@@ -764,6 +804,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
       orbitRaf = requestAnimationFrame(spin);
     }
     if (orbiting) spin(); else cancelAnimationFrame(orbitRaf);
+  });
+
+  function setMobSheet(which) {
+    const l = document.getElementById("listCol"), d = document.getElementById("detailCol");
+    const bl = document.getElementById("btnMobList"), bd = document.getElementById("btnMobDetail");
+    const openL = which === "list" && !l.classList.contains("mob-open");
+    const openD = which === "detail" && !d.classList.contains("mob-open");
+    l.classList.toggle("mob-open", openL);
+    d.classList.toggle("mob-open", openD);
+    bl?.classList.toggle("on", openL);
+    bd?.classList.toggle("on", openD);
+  }
+  document.getElementById("btnMobList")?.addEventListener("click", () => setMobSheet("list"));
+  document.getElementById("btnMobDetail")?.addEventListener("click", () => setMobSheet("detail"));
+  document.addEventListener("click", ev => {
+    if (ev.target.closest("[data-close-sheet]")) setMobSheet(null);
+    if (window.innerWidth <= 980 && ev.target.closest(".ev-card, #btnFly3d")) setMobSheet(null);
   });
 })();
 </script>
