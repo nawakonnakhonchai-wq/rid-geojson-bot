@@ -4,7 +4,7 @@
   "runId": 51484237900,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/51484237900",
   "startedAt": "2026-12-24T01:38:51.976Z",
-  "updatedAt": "2026-12-24T01:41:51.063Z",
+  "updatedAt": "2026-12-24T01:42:23.550Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -59,11 +59,12 @@
       "workflow": "weather_update.yml",
       "label": "อัปเดตพยากรณ์กรมอุตุฯ",
       "icon": "🌦️",
-      "status": "running",
+      "status": "success",
       "startedAt": "2026-12-24T01:41:48.005Z",
-      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "detail": "workflow สำเร็จ",
       "runId": 51484725554,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/51484725554"
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/51484725554",
+      "completedAt": "2026-12-24T01:42:20Z"
     },
     {
       "repo": "WeatherWarningNews",
