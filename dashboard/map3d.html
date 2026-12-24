@@ -144,16 +144,45 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 }
 .pin-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
 .pin-lbl {
-  position: absolute; bottom: 24px; white-space: nowrap;
-  padding: 3px 9px; border-radius: 999px;
-  background: var(--glass); backdrop-filter: blur(8px);
-  border: 1.5px solid var(--glass-bd); color: var(--text);
-  font-size: 11.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.22);
+  position: absolute; bottom: 28px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 10px 6px 9px; border-radius: 12px;
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-bd); color: var(--text);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .08);
   pointer-events: none;
 }
-.pin-lbl b { font-weight: 800; }
-.pin-lbl.est { border-color: rgba(168,85,247,.55); color: var(--text); }
-.pin-lbl.est span { color: #a855f7; font-weight: 800; }
+.pin-lbl::after {
+  content: ""; position: absolute; left: 50%; bottom: -5px;
+  width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg);
+  background: var(--glass); border-right: 1px solid var(--glass-bd); border-bottom: 1px solid var(--glass-bd);
+}
+.pin-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--pc, #2f80ed); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc, #2f80ed) 22%, transparent);
+}
+.pin-info { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.pin-k { font-size: 9.5px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }
+.pin-n { font-size: 12px; font-weight: 800; color: var(--text); max-width: 175px; overflow: hidden; text-overflow: ellipsis; }
+.pin-val {
+  padding: 2.5px 7px; border-radius: 7px; font-size: 11.5px; font-weight: 800;
+  font-variant-numeric: tabular-nums; flex: none;
+  background: color-mix(in srgb, var(--pc, #2f80ed) 14%, transparent); color: var(--pc, #2f80ed);
+}
+.pin-lbl.est { gap: 7px; padding: 5px 9px 5px 7px; border-color: rgba(168, 85, 247, .32); }
+.pin-lbl.est::after { border-right-color: rgba(168, 85, 247, .32); border-bottom-color: rgba(168, 85, 247, .32); }
+.pin-est-ic {
+  width: 22px; height: 22px; border-radius: 7px; flex: none;
+  display: grid; place-items: center;
+  background: rgba(168, 85, 247, .15); color: #9333ea; font-size: 11px; font-weight: 800;
+}
+:root[data-theme="dark"] .pin-est-ic { color: #c084fc; background: rgba(168, 85, 247, .22); }
+.pin-dist {
+  padding: 2px 7px; border-radius: 7px; font-size: 11px; font-weight: 800;
+  font-variant-numeric: tabular-nums; flex: none;
+  background: rgba(168, 85, 247, .12); color: #9333ea;
+}
+:root[data-theme="dark"] .pin-dist { color: #d8b4fe; background: rgba(168, 85, 247, .22); }
 
 .maplibregl-ctrl-attrib { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px !important; }
 .maplibregl-ctrl-attrib a { color: var(--text) !important; }
@@ -609,16 +638,25 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   function updateSelectionOnMap(x, n, col) {
     if (selMarker) selMarker.remove();
     if (estMarker) estMarker.remove();
-    const nm = x.code ? `${x.code} ${x.name}` : x.name;
-    const shortNm = nm.length > 22 ? nm.slice(0, 21) + "…" : nm;
+    const m = stMeta(x.pct, mode === "dam");
+    const kicker = x.code ? `${x.code} · ${m.label}` : m.label;
+    const title = x.name || x.code || "";
     const el1 = document.createElement("div");
     el1.className = "pin-wrap";
-    el1.innerHTML = `<div class="pin-lbl"><b>${esc(shortNm)}</b> · <span style="color:${col}">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</span></div><div class="pulse-pin" style="--pc:${col}"><i></i></div>`;
+    el1.innerHTML = `<div class="pin-lbl" style="--pc:${col}">
+      <i class="pin-dot"></i>
+      <div class="pin-info"><span class="pin-k">${esc(kicker)}</span><span class="pin-n">${esc(title)}</span></div>
+      <span class="pin-val">${x.pct == null ? "–" : fmt(x.pct, 1) + "%"}</span>
+    </div><div class="pulse-pin" style="--pc:${col}"><i></i></div>`;
     selMarker = new maplibregl.Marker({ element: el1, anchor: "center" }).setLngLat([x.lon, x.lat]).addTo(map);
     if (n) {
       const el2 = document.createElement("div");
       el2.className = "pin-wrap";
-      el2.innerHTML = `<div class="pin-lbl est">◇ นิคมฯ <span>${esc(n.name)}</span> · ${fmt(n.d, 1)} กม.</div><div class="est-pin"></div>`;
+      el2.innerHTML = `<div class="pin-lbl est">
+        <span class="pin-est-ic">◆</span>
+        <div class="pin-info"><span class="pin-k">นิคมฯ ใกล้สุด</span><span class="pin-n">${esc(n.name)}</span></div>
+        <span class="pin-dist">${fmt(n.d, 1)} กม.</span>
+      </div><div class="est-pin"></div>`;
       estMarker = new maplibregl.Marker({ element: el2, anchor: "center" }).setLngLat([n.lon, n.lat]).addTo(map);
       map.getSource("arcSrc").setData({ type: "FeatureCollection", features: [curvedArc(x.lon, x.lat, n.lon, n.lat)] });
     } else {
