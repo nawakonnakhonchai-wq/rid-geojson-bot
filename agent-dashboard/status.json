@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "status": "running",
+  "status": "success",
   "runId": 52203904793,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/52203904793",
   "startedAt": "2026-12-28T01:40:46.124Z",
-  "updatedAt": "2026-12-28T01:45:08.859Z",
+  "updatedAt": "2026-12-28T01:45:10.046Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -90,5 +90,6 @@
       "runUrl": "https://github.com/nawakonnakhonchai-wq/hii-flood-alert/actions/runs/52204378553",
       "completedAt": "2026-12-28T01:44:54Z"
     }
-  ]
+  ],
+  "completedAt": "2026-12-28T01:45:10.046Z"
 }
