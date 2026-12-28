@@ -4,7 +4,7 @@
   "runId": 52203904793,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/52203904793",
   "startedAt": "2026-12-28T01:40:46.124Z",
-  "updatedAt": "2026-12-28T01:43:18.555Z",
+  "updatedAt": "2026-12-28T01:43:22.947Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -49,7 +49,9 @@
       "icon": "🌤️",
       "status": "running",
       "startedAt": "2026-12-28T01:43:18.555Z",
-      "detail": "กำลังเรียก workflow"
+      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "runId": 52204235727,
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/52204235727"
     },
     {
       "repo": "WeatherForecastDaily",
