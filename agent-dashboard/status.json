@@ -4,7 +4,7 @@
   "runId": 52654974601,
   "runUrl": "https://github.com/nawakonnakhonchai-wq/rid-geojson-bot/actions/runs/52654974601",
   "startedAt": "2026-12-30T01:30:02.912Z",
-  "updatedAt": "2026-12-30T01:32:23.890Z",
+  "updatedAt": "2026-12-30T01:32:40.493Z",
   "tasks": [
     {
       "repo": "Dam_Daily",
@@ -47,11 +47,12 @@
       "workflow": "openmeteo_update.yml",
       "label": "อัปเดตพยากรณ์ Open-Meteo",
       "icon": "🌤️",
-      "status": "running",
+      "status": "success",
       "startedAt": "2026-12-30T01:32:21.436Z",
-      "detail": "workflow เริ่มแล้ว กำลังรอผล",
+      "detail": "workflow สำเร็จ",
       "runId": 52655339249,
-      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/52655339249"
+      "runUrl": "https://github.com/nawakonnakhonchai-wq/WeatherForecastDaily/actions/runs/52655339249",
+      "completedAt": "2026-12-30T01:32:37Z"
     },
     {
       "repo": "WeatherForecastDaily",
